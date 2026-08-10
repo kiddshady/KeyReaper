@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; font-src 'self' data:;">
+  <title>KeyReaper</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Edge fades -->
+    <div class="edge-fade top"></div>
+    <div class="edge-fade bottom"></div>
+
+    <!-- Titlebar -->
+    <div class="titlebar">
+      <div class="titlebar-left">
+        <span class="title">KEYREAPER</span>
+        <span class="subtitle">RAR Cracker</span>
+      </div>
+      <div class="titlebar-right">
+        <button class="win-btn" data-tooltip="Minimize" id="btn-minimize">
+          <svg viewBox="0 0 24 24" width="14" height="14"><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+        <button class="win-btn" data-tooltip="Maximize" id="btn-maximize">
+          <svg viewBox="0 0 24 24" width="14" height="14"><rect x="5" y="5" width="14" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+        <button class="win-btn win-close" data-tooltip="Close" id="btn-close">
+          <svg viewBox="0 0 24 24" width="14" height="14"><line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main content -->
+    <div class="content">
+      <!-- Left panel: Target & Mode -->
+      <div class="panel panel-left">
+        <div class="panel-header">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2L2 7v10l10 5 10-5V7L12 2z" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 7l10 5 10-5M12 22V12" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          <span>TARGET</span>
+        </div>
+
+        <div class="panel-body">
+          <!-- File selector -->
+          <div class="file-selector" id="file-selector">
+            <div class="file-dropzone" id="dropzone">
+              <svg viewBox="0 0 24 24" width="32" height="32"><path d="M14 3v4a1 1 0 001 1h4" fill="none" stroke="var(--text-dim)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 1h9l5 5v12a2 2 0 01-2 2H5a2 2 0 01-2-2V3a2 2 0 012-2z" fill="none" stroke="var(--text-dim)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 13h8M8 17h5" fill="none" stroke="var(--text-dim)" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <span class="dropzone-text">Drop .rar file or click to browse</span>
+              <span class="dropzone-sub" id="file-name">No file selected</span>
+            </div>
+          </div>
+
+          <!-- Engine selector -->
+          <label class="field-label">Engine</label>
+          <div class="engine-row">
+            <label class="checkbox-row"><input type="radio" name="engine" value="hashcat" id="engine-hashcat" checked><span class="checkbox-custom"></span><span>Hashcat <span class="engine-badge">GPU</span></span></label>
+            <label class="checkbox-row"><input type="radio" name="engine" value="unrar" id="engine-unrar"><span class="checkbox-custom"></span><span>UnRAR <span class="engine-badge">CPU</span></span></label>
+          </div>
+
+          <!-- Mode tabs -->
+          <div class="mode-tabs">
+            <button class="mode-tab active" data-mode="dictionary" data-tooltip="Wordlist-based attack">
+              <svg viewBox="0 0 24 24" width="14" height="14"><path d="M4 19.5A2.5 2.5 0 016.5 17H20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              <span>Dictionary</span>
+            </button>
+            <button class="mode-tab" data-mode="bruteforce" data-tooltip="Exhaustive charset attack">
+              <svg viewBox="0 0 24 24" width="14" height="14"><path d="M21 12a9 9 0 11-9-9c2.5 0 4.8 1 6.4 2.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M21 3v6h-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Brute Force</span>
+            </button>
+            <button class="mode-tab" data-mode="mask" data-tooltip="Pattern-based attack">
+              <svg viewBox="0 0 24 24" width="14" height="14"><rect x="3" y="3" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="14" y="3" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="14" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="14" y="14" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+              <span>Mask</span>
+            </button>
+            <button class="mode-tab" data-mode="passwordlist" data-tooltip="Pasted password list attack">
+              <svg viewBox="0 0 24 24" width="14" height="14"><path d="M9 12h6M9 16h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+              <span>List</span>
+            </button>
+          </div>
+
+          <!-- Dictionary mode config -->
+          <div class="mode-config active" id="config-dictionary">
+            <label class="field-label">Wordlist</label>
+            <div class="file-input-row">
+              <input type="text" id="wordlist-path" class="text-input" placeholder="Select wordlist file..." readonly>
+              <button class="btn-secondary" id="btn-wordlist" data-tooltip="Browse wordlist">
+                <svg viewBox="0 0 24 24" width="14" height="14"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M13 2v7h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <label class="field-label">Mutations</label>
+            <div class="charset-grid">
+              <label class="checkbox-row"><input type="checkbox" class="mutation-cb" value="capitalize"><span class="checkbox-custom"></span><span>Capitalize</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="mutation-cb" value="upper"><span class="checkbox-custom"></span><span>UPPER</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="mutation-cb" value="years"><span class="checkbox-custom"></span><span>+Years</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="mutation-cb" value="numbers"><span class="checkbox-custom"></span><span>+Numbers</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="mutation-cb" value="leet"><span class="checkbox-custom"></span><span>Leet</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="mutation-cb" value="symbols"><span class="checkbox-custom"></span><span>+Symbols</span></label>
+            </div>
+          </div>
+
+          <!-- Bruteforce mode config -->
+          <div class="mode-config" id="config-bruteforce">
+            <label class="field-label">Charset</label>
+            <div class="charset-grid">
+              <label class="checkbox-row"><input type="checkbox" class="charset-cb" value="lower" checked><span class="checkbox-custom"></span><span>abc</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="charset-cb" value="upper"><span class="checkbox-custom"></span><span>ABC</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="charset-cb" value="digits" checked><span class="checkbox-custom"></span><span>0-9</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="charset-cb" value="symbols"><span class="checkbox-custom"></span><span>!@#</span></label>
+            </div>
+            <label class="field-label">Custom charset (optional)</label>
+            <input type="text" id="custom-charset" class="text-input" placeholder="e.g. abcdef012345">
+            <div class="length-row">
+              <div>
+                <label class="field-label">Min length</label>
+                <div class="num-spinner">
+                  <input type="number" id="min-length" class="text-input" value="1" min="1" max="12">
+                  <div class="spinner-btns">
+                    <button class="spinner-btn" data-target="min-length" data-dir="up" data-tooltip="Increase">
+                      <svg viewBox="0 0 24 24" width="10" height="10"><polyline points="6 14 12 8 18 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button class="spinner-btn" data-target="min-length" data-dir="down" data-tooltip="Decrease">
+                      <svg viewBox="0 0 24 24" width="10" height="10"><polyline points="6 10 12 16 18 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label class="field-label">Max length</label>
+                <div class="num-spinner">
+                  <input type="number" id="max-length" class="text-input" value="4" min="1" max="12">
+                  <div class="spinner-btns">
+                    <button class="spinner-btn" data-target="max-length" data-dir="up" data-tooltip="Increase">
+                      <svg viewBox="0 0 24 24" width="10" height="10"><polyline points="6 14 12 8 18 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button class="spinner-btn" data-target="max-length" data-dir="down" data-tooltip="Decrease">
+                      <svg viewBox="0 0 24 24" width="10" height="10"><polyline points="6 10 12 16 18 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mask mode config -->
+          <div class="mode-config" id="config-mask">
+            <label class="field-label">Mask pattern</label>
+            <input type="text" id="mask-pattern" class="text-input" placeholder="?l?l?l?d?d">
+            <div class="mask-help">
+              <span><b>?l</b> lowercase</span>
+              <span><b>?u</b> uppercase</span>
+              <span><b>?d</b> digit</span>
+              <span><b>?s</b> symbol</span>
+              <span><b>?a</b> all</span>
+            </div>
+            <div class="mask-preview" id="mask-preview"></div>
+          </div>
+
+          <!-- Passwordlist mode config -->
+          <div class="mode-config" id="config-passwordlist">
+            <label class="field-label">Passwords (one per line)</label>
+            <textarea id="password-list" class="text-input pw-list-input" rows="6" placeholder="password1&#10;password2&#10;..."></textarea>
+            <div class="pw-list-count" id="pw-list-count">0 passwords</div>
+          </div>
+
+          <!-- Workers -->
+          <label class="field-label">Workers</label>
+          <div class="workers-row">
+            <input type="range" id="workers-slider" min="1" max="16" value="4" class="slider">
+            <span class="workers-value" id="workers-value">4</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right panel: Console & Stats -->
+      <div class="panel panel-right">
+        <div class="panel-header">
+          <svg viewBox="0 0 24 24" width="16" height="16"><polyline points="4 17 10 11 4 5" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="19" x2="20" y2="19" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span>CONSOLE</span>
+          <div class="status-indicator" id="status-indicator">
+            <span class="status-dot" id="status-dot"></span>
+            <span class="status-text" id="status-text">IDLE</span>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <!-- Stats grid -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">Tried</span>
+              <span class="stat-value" id="stat-tried">0</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Speed</span>
+              <span class="stat-value" id="stat-speed">0<span class="stat-unit">/s</span></span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Elapsed</span>
+              <span class="stat-value" id="stat-elapsed">0<span class="stat-unit">s</span></span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Workers</span>
+              <span class="stat-value" id="stat-workers">0</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">ETA</span>
+              <span class="stat-value" id="stat-eta">—</span>
+            </div>
+          </div>
+
+          <!-- Current password display -->
+          <div class="current-pw" id="current-pw">
+            <span class="current-pw-label">Testing:</span>
+            <span class="current-pw-value" id="current-pw-value">—</span>
+          </div>
+
+          <!-- Worker bars -->
+          <div class="workers-list" id="workers-list"></div>
+
+          <!-- Console output -->
+          <div class="console-output" id="console-output">
+            <div class="console-line">[READY] Awaiting target...</div>
+          </div>
+
+          <!-- Action buttons -->
+          <div class="actions">
+            <button class="btn-primary" id="btn-start" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor"/></svg>
+              <span>Start Crack</span>
+            </button>
+            <button class="btn-warn" id="btn-pause" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg>
+              <span>Pause</span>
+            </button>
+            <button class="btn-danger" id="btn-stop" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="6" width="12" height="12" fill="currentColor"/></svg>
+              <span>Stop</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- History modal -->
+    <div class="modal-overlay" id="history-modal">
+      <div class="modal-card history-card">
+        <div class="modal-icon">
+          <svg viewBox="0 0 24 24" width="48" height="48"><path d="M12 8v4l3 3" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="9" fill="none" stroke="var(--accent)" stroke-width="2"/></svg>
+        </div>
+        <h2>CRACK HISTORY</h2>
+        <p class="modal-subtitle">Last 50 cracked passwords</p>
+        <div class="history-list" id="history-list"></div>
+        <div class="history-actions">
+          <button class="btn-secondary" id="btn-history-clear">Clear History</button>
+          <button class="btn-primary modal-close" id="btn-history-close">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result modal -->
+    <div class="modal-overlay" id="result-modal">
+      <div class="modal-card">
+        <div class="modal-icon" id="modal-icon">
+          <svg viewBox="0 0 24 24" width="48" height="48"><polyline points="20 6 9 17 4 12" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h2 id="modal-title">PASSWORD FOUND</h2>
+        <p class="modal-subtitle" id="modal-subtitle">The password was cracked successfully</p>
+        <div class="modal-pw-display" id="modal-pw-display">
+          <span id="modal-password"></span>
+          <button class="btn-copy" id="btn-copy" data-tooltip="Copy to clipboard">
+            <svg viewBox="0 0 24 24" width="14" height="14"><rect x="9" y="9" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+        </div>
+        <div class="modal-stats" id="modal-stats"></div>
+        <button class="btn-primary modal-close" id="btn-modal-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

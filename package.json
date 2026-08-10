@@ -1,0 +1,27 @@
+{
+  "name": "keyreaper",
+  "version": "1.0.0",
+  "description": "RAR password cracker — cyberpunk edition",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^40.10.2",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.umbra.keyreaper",
+    "productName": "KeyReaper",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": "nsis"
+    }
+  }
+}

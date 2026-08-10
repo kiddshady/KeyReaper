@@ -1,0 +1,597 @@
+/* ===== KeyReaper - Renderer ===== */
+
+(function() {
+'use strict';
+
+const keyreaper = window.keyreaper;
+
+// State
+let state = {
+  rarPath: null,
+  mode: 'dictionary',
+  cracking: false,
+  paused: false,
+  workers: [],
+  totalTried: 0,
+  totalEstimate: 0,
+  startTime: 0,
+};
+
+// ===== DOM refs =====
+const $ = (id) => document.getElementById(id);
+
+const dropzone = $('dropzone');
+const fileName = $('file-name');
+const btnStart = $('btn-start');
+const btnStop = $('btn-stop');
+const btnPause = $('btn-pause');
+const btnMinimize = $('btn-minimize');
+const btnMaximize = $('btn-maximize');
+const btnClose = $('btn-close');
+const btnWordlist = $('btn-wordlist');
+const wordlistPath = $('wordlist-path');
+const workersSlider = $('workers-slider');
+const workersValue = $('workers-value');
+const statusIndicator = $('status-indicator');
+const statusText = $('status-text');
+const statTried = $('stat-tried');
+const statSpeed = $('stat-speed');
+const statElapsed = $('stat-elapsed');
+const statWorkers = $('stat-workers');
+const statEta = $('stat-eta');
+const currentPwValue = $('current-pw-value');
+const workersList = $('workers-list');
+const consoleOutput = $('console-output');
+const resultModal = $('result-modal');
+const modalPassword = $('modal-password');
+const modalStats = $('modal-stats');
+const modalTitle = $('modal-title');
+const modalSubtitle = $('modal-subtitle');
+const btnCopy = $('btn-copy');
+const btnModalClose = $('btn-modal-close');
+const maskPattern = $('mask-pattern');
+const maskPreview = $('mask-preview');
+const passwordList = $('password-list');
+const pwListCount = $('pw-list-count');
+const historyModal = $('history-modal');
+const historyList = $('history-list');
+const btnHistoryClear = $('btn-history-clear');
+const btnHistoryClose = $('btn-history-close');
+
+// ===== Window controls =====
+btnMinimize.addEventListener('click', () => keyreaper.minimize());
+btnMaximize.addEventListener('click', () => keyreaper.maximize());
+btnClose.addEventListener('click', () => keyreaper.close());
+
+// ===== File selector =====
+dropzone.addEventListener('click', async () => {
+  const file = await keyreaper.openFile();
+  if (file) setRarFile(file);
+});
+
+dropzone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropzone.classList.add('drag-over');
+});
+
+dropzone.addEventListener('dragleave', () => {
+  dropzone.classList.remove('drag-over');
+});
+
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('drag-over');
+  const files = e.dataTransfer.files;
+  if (files.length > 0) {
+    const file = files[0];
+    if (file.name.endsWith('.rar')) {
+      const filePath = keyreaper.getPathForFile ? keyreaper.getPathForFile(file) : file.path;
+      setRarFile(filePath);
+    } else {
+      log('Not a .rar file', 'error');
+    }
+  }
+});
+
+function getEngine() {
+  const el = document.querySelector('input[name="engine"]:checked');
+  return el ? el.value : 'hashcat';
+}
+
+function setRarFile(path) {
+  state.rarPath = path;
+  const name = path.split('\\').pop().split('/').pop();
+  fileName.textContent = name;
+  dropzone.classList.add('has-file');
+  btnStart.disabled = false;
+  log(`[TARGET] ${name}`, 'info');
+  // Benchmark the target so the user knows the real speed before starting
+  keyreaper.benchmark(path, getEngine());
+}
+
+// ===== Mode tabs =====
+document.querySelectorAll('.mode-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.mode-config').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    const mode = tab.dataset.mode;
+    state.mode = mode;
+    $(`config-${mode}`).classList.add('active');
+  });
+});
+
+// ===== Wordlist picker =====
+btnWordlist.addEventListener('click', async () => {
+  const file = await keyreaper.openFile([{ name: 'Text files', extensions: ['txt', 'lst', 'dict'] }, { name: 'All files', extensions: ['*'] }]);
+  if (file) {
+    wordlistPath.value = file;
+    log(`[WORDLIST] ${file.split('\\').pop()}`, 'info');
+  }
+});
+
+// ===== Wordlist drag & drop =====
+const wordlistRow = $('wordlist-path').closest('.file-input-row');
+wordlistRow.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  wordlistRow.classList.add('drag-over');
+});
+wordlistRow.addEventListener('dragleave', () => {
+  wordlistRow.classList.remove('drag-over');
+});
+wordlistRow.addEventListener('drop', (e) => {
+  e.preventDefault();
+  wordlistRow.classList.remove('drag-over');
+  const files = e.dataTransfer.files;
+  if (files.length > 0) {
+    const file = files[0];
+    const filePath = keyreaper.getPathForFile ? keyreaper.getPathForFile(file) : file.path;
+    wordlistPath.value = filePath;
+    log(`[WORDLIST] ${file.name}`, 'info');
+  }
+});
+
+// ===== Password list count =====
+passwordList.addEventListener('input', () => {
+  const count = passwordList.value.split('\n').filter(l => l.trim()).length;
+  pwListCount.textContent = `${count} password${count === 1 ? '' : 's'}`;
+});
+
+// ===== Workers slider =====
+workersSlider.addEventListener('input', () => {
+  workersValue.textContent = workersSlider.value;
+});
+
+// ===== Number spinner buttons =====
+document.querySelectorAll('.spinner-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    const target = document.getElementById(btn.dataset.target);
+    if (!target) return;
+    const dir = btn.dataset.dir;
+    const step = 1;
+    const min = parseInt(target.min) || 0;
+    const max = parseInt(target.max) || 999;
+    let val = parseInt(target.value) || min;
+    if (dir === 'up') val = Math.min(max, val + step);
+    else val = Math.max(min, val - step);
+    target.value = val;
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+});
+
+// ===== Mask preview =====
+maskPattern.addEventListener('input', updateMaskPreview);
+
+function updateMaskPreview() {
+  const mask = maskPattern.value;
+  if (!mask) {
+    maskPreview.textContent = '';
+    return;
+  }
+  let preview = '';
+  let i = 0;
+  while (i < mask.length) {
+    if (mask[i] === '?' && i + 1 < mask.length) {
+      const t = mask[i + 1];
+      if (t === 'l') preview += '[a-z]';
+      else if (t === 'u') preview += '[A-Z]';
+      else if (t === 'd') preview += '[0-9]';
+      else if (t === 's') preview += '[!@#]';
+      else if (t === 'a') preview += '[a-zA-Z0-9]';
+      else preview += t;
+      i += 2;
+    } else {
+      preview += mask[i];
+      i++;
+    }
+  }
+  maskPreview.textContent = preview;
+}
+
+// ===== Config validation =====
+function validateConfig(config) {
+  if (state.mode === 'dictionary') {
+    if (!wordlistPath.value) {
+      log('[ERROR] No wordlist selected', 'error');
+      return null;
+    }
+    config.wordlistPath = wordlistPath.value;
+    const muts = [];
+    document.querySelectorAll('.mutation-cb:checked').forEach(cb => muts.push(cb.value));
+    config.mutations = muts.length > 0 ? muts : false;
+  } else if (state.mode === 'bruteforce') {
+    config.charsets = [];
+    document.querySelectorAll('.charset-cb:checked').forEach(cb => config.charsets.push(cb.value));
+    config.customCharset = $('custom-charset').value;
+    config.minLength = parseInt($('min-length').value);
+    config.maxLength = parseInt($('max-length').value);
+    if (config.charsets.length === 0 && !config.customCharset) {
+      log('[ERROR] No charset selected', 'error');
+      return null;
+    }
+    if (config.minLength > config.maxLength) {
+      log('[ERROR] Min length cannot be greater than max length', 'error');
+      return null;
+    }
+    if (config.minLength < 1 || config.maxLength < 1) {
+      log('[ERROR] Lengths must be at least 1', 'error');
+      return null;
+    }
+    // Warn on absurd search spaces
+    const charsetLen = config.customCharset ? config.customCharset.length : config.charsets.reduce((acc, cs) => {
+      return acc + ({ lower: 26, upper: 26, digits: 10, symbols: 29 }[cs] || 0);
+    }, 0);
+    if (charsetLen > 0 && config.maxLength >= 8 && charsetLen ** config.maxLength > 1e12) {
+      log(`[WARN] Search space is ~${(charsetLen ** config.maxLength).toExponential(1)} combinations. This will take a very long time.`, 'warn');
+    }
+  } else if (state.mode === 'mask') {
+    if (!maskPattern.value) {
+      log('[ERROR] No mask pattern set', 'error');
+      return null;
+    }
+    config.mask = maskPattern.value;
+  } else if (state.mode === 'passwordlist') {
+    const passwords = passwordList.value.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    if (passwords.length === 0) {
+      log('[ERROR] Password list is empty', 'error');
+      return null;
+    }
+    config.passwords = passwords;
+  }
+  return config;
+}
+
+// ===== Start button =====
+btnStart.addEventListener('click', () => {
+  if (!state.rarPath) return;
+
+  const config = {
+    rarPath: state.rarPath,
+    mode: state.mode,
+    numWorkers: parseInt(workersSlider.value),
+    engine: getEngine(),
+  };
+
+  const validated = validateConfig(config);
+  if (!validated) return;
+
+  // Clear state
+  state.cracking = true;
+  state.paused = false;
+  state.totalTried = 0;
+  state.totalEstimate = 0;
+  state.startTime = Date.now();
+  state.workers = [];
+
+  // UI update
+  btnStart.disabled = true;
+  btnStop.disabled = false;
+  btnPause.disabled = false;
+  btnPause.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg><span>Pause</span>';
+  setStatus('running', 'CRACKING');
+  statTried.textContent = '0';
+  statSpeed.innerHTML = '0<span class="stat-unit">/s</span>';
+  statElapsed.innerHTML = '0<span class="stat-unit">s</span>';
+  statEta.textContent = '—';
+  workersList.innerHTML = '';
+  consoleOutput.innerHTML = '';
+
+  const modeLabel = state.mode === 'dictionary' ? 'Dictionary' : state.mode === 'bruteforce' ? 'Brute Force' : state.mode === 'mask' ? 'Mask' : 'Password List';
+  const engineLabel = config.engine === 'hashcat' ? 'Hashcat (GPU)' : 'UnRAR (CPU)';
+  log(`[START] Mode: ${modeLabel} | Engine: ${engineLabel} | Workers: ${config.numWorkers}`, 'info');
+
+  keyreaper.start(config);
+});
+
+// ===== Pause / Resume button =====
+btnPause.addEventListener('click', () => {
+  if (state.paused) {
+    keyreaper.resume();
+  } else {
+    keyreaper.pause();
+  }
+});
+
+// ===== Stop button =====
+btnStop.addEventListener('click', () => {
+  keyreaper.stop();
+});
+
+// ===== IPC events =====
+keyreaper.onStarted((data) => {
+  statWorkers.textContent = data.numWorkers;
+  for (let i = 0; i < data.numWorkers; i++) {
+    const bar = document.createElement('div');
+    bar.className = 'worker-bar active';
+    bar.id = `worker-${i}`;
+    bar.innerHTML = `
+      <span class="worker-id">W${i}</span>
+      <span class="worker-status">Initializing...</span>
+      <span class="worker-speed">0/s</span>
+    `;
+    workersList.appendChild(bar);
+  }
+});
+
+keyreaper.onProgress((data) => {
+  // Update per-worker
+  const bar = $(`worker-${data.workerId}`);
+  if (bar) {
+    bar.querySelector('.worker-status').textContent = `Testing: ${data.current}`;
+    bar.querySelector('.worker-speed').textContent = `${data.speed}/s`;
+  }
+
+  // Update global stats (tried is now the accumulated total from main)
+  state.totalTried = data.tried;
+  statTried.textContent = data.tried.toLocaleString();
+  const elapsed = (Date.now() - state.startTime) / 1000;
+  const globalSpeed = elapsed > 0 ? Math.round(data.tried / elapsed) : 0;
+  statSpeed.innerHTML = `${globalSpeed}<span class="stat-unit">/s</span>`;
+  statElapsed.innerHTML = formatTime(elapsed);
+  currentPwValue.textContent = data.current;
+
+  // ETA: remaining / global speed
+  if (state.totalEstimate > 0 && globalSpeed > 0) {
+    const remaining = Math.max(0, state.totalEstimate - data.tried);
+    statEta.textContent = formatTime(remaining / globalSpeed);
+  }
+});
+
+keyreaper.onFound((data) => {
+  state.cracking = false;
+  state.paused = false;
+  btnStart.disabled = false;
+  btnStop.disabled = true;
+  btnPause.disabled = true;
+  setStatus('found', 'FOUND');
+
+  log(`[FOUND] Password: ${data.password}`, 'success');
+  log(`[STATS] Tried: ${data.tried} | Time: ${data.elapsed}s | Worker: W${data.workerId}`, 'success');
+
+  // Show modal
+  modalTitle.textContent = 'PASSWORD FOUND';
+  modalSubtitle.textContent = 'The password was cracked successfully';
+  modalPassword.textContent = data.password;
+  modalStats.innerHTML = `Tried: <b>${data.tried.toLocaleString()}</b> | Time: <b>${data.elapsed}s</b> | Worker: <b>W${data.workerId}</b>`;
+  resultModal.classList.add('active');
+
+  // Update workers
+  document.querySelectorAll('.worker-bar').forEach(bar => {
+    bar.classList.remove('active');
+    bar.classList.add('done');
+    if (bar.id !== `worker-${data.workerId}`) {
+      bar.querySelector('.worker-status').textContent = 'Stopped';
+    } else {
+      bar.querySelector('.worker-status').textContent = 'FOUND IT!';
+    }
+  });
+});
+
+keyreaper.onStopped(() => {
+  state.cracking = false;
+  state.paused = false;
+  btnStart.disabled = false;
+  btnStop.disabled = true;
+  btnPause.disabled = true;
+  setStatus('idle', 'IDLE');
+  log('[STOPPED] Operation aborted by user', 'warn');
+  document.querySelectorAll('.worker-bar').forEach(bar => {
+    bar.classList.remove('active');
+    bar.querySelector('.worker-status').textContent = 'Stopped';
+  });
+});
+
+keyreaper.onPaused((data) => {
+  state.paused = true;
+  btnPause.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/></svg><span>Resume</span>';
+  setStatus('paused', 'PAUSED');
+  log(`[PAUSED] ${data.tried.toLocaleString()} tried so far. Checkpoints saved.`, 'warn');
+  document.querySelectorAll('.worker-bar').forEach(bar => {
+    bar.classList.remove('active');
+    bar.querySelector('.worker-status').textContent = 'Paused';
+  });
+});
+
+keyreaper.onResumed((data) => {
+  state.paused = false;
+  state.startTime = Date.now();
+  btnPause.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg><span>Pause</span>';
+  setStatus('running', 'CRACKING');
+  log('[RESUMED] Continuing from checkpoints...', 'info');
+  for (let i = 0; i < data.numWorkers; i++) {
+    const bar = $(`worker-${i}`);
+    if (bar) {
+      bar.classList.add('active');
+      bar.querySelector('.worker-status').textContent = 'Resuming...';
+    }
+  }
+});
+
+keyreaper.onBenchmarkResult((data) => {
+  if (data.error) {
+    log(`[BENCHMARK] ${data.error}`, 'warn');
+    return;
+  }
+  log(`[BENCHMARK] ~${data.speed}/s against this RAR (${data.tried} tries in ${data.elapsed}s)`, 'info');
+});
+
+keyreaper.onWorkerLog((data) => {
+  log(`[W${data.workerId} stderr] ${data.stderr}`, 'warn');
+});
+
+keyreaper.onWorkerDone((data) => {
+  const bar = $(`worker-${data.workerId}`);
+  if (bar && !state.cracking) {
+    bar.classList.remove('active');
+    bar.querySelector('.worker-status').textContent = 'Done';
+  }
+});
+
+keyreaper.onWorkerExhausted((data) => {
+  const bar = $(`worker-${data.workerId}`);
+  if (bar) {
+    bar.classList.remove('active');
+    bar.querySelector('.worker-status').textContent = `Exhausted (${data.tried})`;
+  }
+  log(`[W${data.workerId}] Exhausted after ${data.tried} attempts`, 'info');
+});
+
+keyreaper.onAllExhausted((data) => {
+  state.cracking = false;
+  state.paused = false;
+  btnStart.disabled = false;
+  btnStop.disabled = true;
+  btnPause.disabled = true;
+  setStatus('idle', 'EXHAUSTED');
+  log(`[EXHAUSTED] All workers finished without finding the password (${data.tried.toLocaleString()} tried)`, 'warn');
+  document.querySelectorAll('.worker-bar').forEach(bar => {
+    bar.classList.remove('active');
+    bar.querySelector('.worker-status').textContent = 'Exhausted';
+  });
+});
+
+keyreaper.onError((data) => {
+  log(`[ERROR] ${data.error}`, 'error');
+  setStatus('error', 'ERROR');
+  // If the error happened mid-crack, reset the UI so it doesn't stay stuck
+  if (state.cracking) {
+    state.cracking = false;
+    state.paused = false;
+    btnStart.disabled = false;
+    btnStop.disabled = true;
+    btnPause.disabled = true;
+    document.querySelectorAll('.worker-bar').forEach(bar => {
+      bar.classList.remove('active');
+      bar.querySelector('.worker-status').textContent = 'Error';
+    });
+  }
+});
+
+// ===== History =====
+function openHistory() {
+  keyreaper.getHistory().then((history) => {
+    historyList.innerHTML = '';
+    if (!history || history.length === 0) {
+      historyList.innerHTML = '<div class="history-empty">No cracks recorded yet.</div>';
+    } else {
+      history.forEach((entry) => {
+        const row = document.createElement('div');
+        row.className = 'history-row';
+        const date = new Date(entry.timestamp);
+        const dateStr = date.toLocaleString();
+        row.innerHTML = `
+          <div class="history-main">
+            <span class="history-pw">${escapeHtml(entry.password)}</span>
+            <span class="history-meta">${escapeHtml(entry.rar)} · ${escapeHtml(entry.mode)}</span>
+          </div>
+          <div class="history-side">
+            <span class="history-tried">${entry.tried.toLocaleString()} tries</span>
+            <span class="history-date">${dateStr}</span>
+          </div>
+        `;
+        historyList.appendChild(row);
+      });
+    }
+    historyModal.classList.add('active');
+  });
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+// History button in the titlebar
+const btnHistory = document.createElement('button');
+btnHistory.className = 'win-btn';
+btnHistory.dataset.tooltip = 'Crack history';
+btnHistory.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 8v4l3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+btnHistory.addEventListener('click', openHistory);
+document.querySelector('.titlebar-right').insertBefore(btnHistory, btnMinimize);
+
+btnHistoryClose.addEventListener('click', () => historyModal.classList.remove('active'));
+historyModal.addEventListener('click', (e) => {
+  if (e.target === historyModal) historyModal.classList.remove('active');
+});
+btnHistoryClear.addEventListener('click', () => {
+  keyreaper.clearHistory();
+  historyList.innerHTML = '<div class="history-empty">No cracks recorded yet.</div>';
+  log('[HISTORY] Cleared', 'info');
+});
+
+// ===== Modal =====
+btnModalClose.addEventListener('click', () => {
+  resultModal.classList.remove('active');
+});
+
+resultModal.addEventListener('click', (e) => {
+  if (e.target === resultModal) {
+    resultModal.classList.remove('active');
+  }
+});
+
+btnCopy.addEventListener('click', () => {
+  const pw = modalPassword.textContent;
+  navigator.clipboard.writeText(pw).then(() => {
+    log(`[COPIED] Password copied to clipboard`, 'info');
+  });
+});
+
+// ===== Helpers =====
+function setStatus(cls, text) {
+  statusIndicator.className = `status-indicator ${cls}`;
+  statusText.textContent = text;
+}
+
+function log(msg, type = '') {
+  const line = document.createElement('div');
+  line.className = `console-line ${type}`;
+  line.textContent = msg;
+  consoleOutput.appendChild(line);
+  consoleOutput.scrollTop = consoleOutput.scrollHeight;
+}
+
+function formatTime(seconds) {
+  if (seconds < 60) return `${Math.round(seconds)}<span class="stat-unit">s</span>`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}<span class="stat-unit">s</span>`;
+  return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+}
+
+// ===== Keyboard =====
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (resultModal.classList.contains('active')) {
+      resultModal.classList.remove('active');
+    }
+    if (historyModal.classList.contains('active')) {
+      historyModal.classList.remove('active');
+    }
+  }
+});
+
+// ===== Init =====
+log('[READY] Awaiting target...', '');
+
+})();

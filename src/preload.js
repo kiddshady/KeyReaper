@@ -1,0 +1,38 @@
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+
+contextBridge.exposeInMainWorld('keyreaper', {
+  // File path resolver (Electron 40 removed File.path)
+  getPathForFile: (file) => { try { return webUtils.getPathForFile(file); } catch (e) { return ''; } },
+  // Window controls
+  minimize: () => ipcRenderer.send('win:minimize'),
+  maximize: () => ipcRenderer.send('win:maximize'),
+  close: () => ipcRenderer.send('win:close'),
+
+  // File picker
+  openFile: (filters) => ipcRenderer.invoke('dialog:openFile', filters),
+
+  // Cracking
+  start: (config) => ipcRenderer.send('crack:start', config),
+  stop: () => ipcRenderer.send('crack:stop'),
+  pause: () => ipcRenderer.send('crack:pause'),
+  resume: () => ipcRenderer.send('crack:resume'),
+  benchmark: (rarPath, engine) => ipcRenderer.send('crack:benchmark', rarPath, engine),
+
+  // History
+  getHistory: () => ipcRenderer.invoke('history:get'),
+  clearHistory: () => ipcRenderer.send('history:clear'),
+
+  // Events
+  onStarted: (cb) => ipcRenderer.on('crack:started', (e, data) => cb(data)),
+  onProgress: (cb) => ipcRenderer.on('crack:progress', (e, data) => cb(data)),
+  onFound: (cb) => ipcRenderer.on('crack:found', (e, data) => cb(data)),
+  onStopped: (cb) => ipcRenderer.on('crack:stopped', (e, data) => cb(data)),
+  onPaused: (cb) => ipcRenderer.on('crack:paused', (e, data) => cb(data)),
+  onResumed: (cb) => ipcRenderer.on('crack:resumed', (e, data) => cb(data)),
+  onBenchmarkResult: (cb) => ipcRenderer.on('crack:benchmark-result', (e, data) => cb(data)),
+  onWorkerDone: (cb) => ipcRenderer.on('crack:worker-done', (e, data) => cb(data)),
+  onWorkerLog: (cb) => ipcRenderer.on('crack:worker-log', (e, data) => cb(data)),
+  onWorkerExhausted: (cb) => ipcRenderer.on('crack:worker-exhausted', (e, data) => cb(data)),
+  onAllExhausted: (cb) => ipcRenderer.on('crack:all-exhausted', (e, data) => cb(data)),
+  onError: (cb) => ipcRenderer.on('crack:error', (e, data) => cb(data)),
+});
