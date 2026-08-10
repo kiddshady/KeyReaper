@@ -260,14 +260,15 @@ def generate_mask(mask, worker_id, num_workers, skip=0):
 
 def generate_passwordlist(passwords, worker_id, num_workers, skip=0):
     """Generate passwords straight from a pasted list (one per line)."""
-    total = len(passwords)
-    chunk = total // num_workers if num_workers > 0 else total
-    start = worker_id * chunk
-    end = (worker_id + 1) * chunk if worker_id < num_workers - 1 else total
-    for i in range(start, end):
-        if i - start < skip:
-            continue
-        yield passwords[i]
+    total = 0
+    skipped = 0
+    for pw in passwords:
+        if total % num_workers == worker_id:
+            if skipped < skip:
+                skipped += 1
+            else:
+                yield pw
+        total += 1
 
 
 def estimate_total(config):
@@ -432,6 +433,7 @@ def main():
             send({'info': True, 'total': estimate_total(config)})
 
         wl_dir = checkpoint_dir or tempfile.gettempdir()
+        os.makedirs(wl_dir, exist_ok=True)
         wl_path = os.path.join(wl_dir, f'wordlist-{worker_id}.txt')
         written = 0
         with open(wl_path, 'w', encoding='utf-8', errors='ignore') as f:
