@@ -9,7 +9,7 @@ UNRAR = r"C:\Program Files\WinRAR\UnRAR.exe"
 # is updated. Change HASHCAT_DEVICE to '1' once the NVIDIA driver is current.
 HASHCAT = r"C:\tools\hashcat712\hashcat-7.1.2\hashcat.exe"
 RAR2JOHN = r"C:\tools\john\john-1.9.0-jumbo-1-win64\run\rar2john.exe"
-HASHCAT_DEVICE = '3'
+HASHCAT_DEVICE = '1'
 
 CHARSETS = {
     'lower': string.ascii_lowercase,
