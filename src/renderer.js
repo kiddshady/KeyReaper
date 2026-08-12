@@ -600,6 +600,8 @@ log('[READY] Awaiting target...', '');
   const toastText = $('update-toast-text');
   const toastIcon = $('update-toast-icon');
   const toastActions = $('update-toast-actions');
+  const toastProgress = $('update-toast-progress');
+  const toastProgressBar = $('update-toast-progress-bar');
   let toastTimer = null;
 
   function showToast(html, actionsHtml, durationMs) {
@@ -617,36 +619,44 @@ log('[READY] Awaiting target...', '');
     if (toastTimer) clearTimeout(toastTimer);
   }
 
+  function setProgress(pct) {
+    toastProgressBar.style.width = (pct || 0) + '%';
+    toastProgress.classList.add('visible');
+  }
+
+  function hideProgress() {
+    toastProgress.classList.remove('visible');
+  }
+
   keyreaper.onUpdateStatus((data) => {
     const { phase, manual, version, percent, error } = data;
     switch (phase) {
       case 'checking':
-        toastIcon.classList.add('spin');
         if (manual) showToast('Checking for updates...', '', 0);
         break;
 
       case 'available':
-        toastIcon.classList.remove('spin');
+        hideProgress();
         showToast(
           `Update <b>v${version}</b> available`,
           `<button class="primary" id="btn-update-download">Download</button><button id="btn-update-dismiss">Dismiss</button>`,
           0
         );
         $('btn-update-download').addEventListener('click', () => {
-          showToast('Downloading update...', '', 0);
-          toastIcon.classList.add('spin');
+          showToast('Downloading update... <b>0%</b>', '', 0);
+          setProgress(0);
           keyreaper.downloadUpdate();
         });
         $('btn-update-dismiss').addEventListener('click', hideToast);
         break;
 
       case 'downloading':
-        toastIcon.classList.add('spin');
+        setProgress(percent);
         showToast(`Downloading update... <b>${percent}%</b>`, '', 0);
         break;
 
       case 'downloaded':
-        toastIcon.classList.remove('spin');
+        hideProgress();
         showToast(
           `Update <b>v${version}</b> ready`,
           `<button class="primary" id="btn-update-install">Install & Restart</button><button id="btn-update-later">Later</button>`,
@@ -657,13 +667,13 @@ log('[READY] Awaiting target...', '');
         break;
 
       case 'none':
-        toastIcon.classList.remove('spin');
+        hideProgress();
         if (manual) showToast('KeyReaper is up to date', '', 3000);
         else hideToast();
         break;
 
       case 'error':
-        toastIcon.classList.remove('spin');
+        hideProgress();
         showToast(`Update check failed: ${error}`, '', 5000);
         break;
     }

@@ -1307,12 +1307,27 @@ input[type="number"]{
   align-items: center;
 }
 
-.update-toast-icon.spin svg{
-  animation: spin 1s linear infinite;
+.update-toast-progress{
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease);
 }
 
-@keyframes spin{
-  to { transform: rotate(360deg); }
+.update-toast-progress.visible{
+  opacity: 1;
+}
+
+.update-toast-progress-bar{
+  height: 100%;
+  width: 0%;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(0, 255, 156, 0.45);
+  transition: width 0.25s var(--ease);
 }
 
 .update-toast-text{
