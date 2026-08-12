@@ -1,4 +1,4 @@
-const { app, BrowserWindow, screen, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, dialog, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -18,6 +18,8 @@ let workersDone = 0;
 let totalEstimate = 0;
 let pausedConfig = null;
 let pausedCheckpointDir = null;
+let tray = null;
+let isQuitting = false;
 
 const PYTHON = 'python';
 const CRACKER_SCRIPT = path.join(__dirname, 'cracker.py');
@@ -49,6 +51,15 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
     },
+    icon: path.join(__dirname, 'icon.png'),
+  });
+
+  // Hide to tray on close instead of quitting
+  win.on('close', (e) => {
+    if (!isQuitting) {
+      e.preventDefault();
+      win.hide();
+    }
   });
 
   win.loadFile(path.join(__dirname, 'index.html'));
@@ -565,34 +576,100 @@ async function cleanStaleUpdaterCache() {
   }
 }
 
-app.whenReady().then(() => {
-  createWindow();
-  // No await: not urgent and may take time deleting ~100 MB.
-  cleanStaleUpdaterCache();
+// ---- Tray ----
+function createTray() {
+  const iconPath = path.join(__dirname, 'tray-icon.png');
+  const icon = nativeImage.createFromPath(iconPath);
+  tray = new Tray(icon);
 
-  // Auto-check on startup, packaged only. Silent (updateManual = false):
-  // the toast only appears if there's actually a new version.
-  if (app.isPackaged) {
-    setTimeout(() => {
-      updateManual = false;
-      const up = getAutoUpdater();
-      if (!up) return;
-      wireAutoUpdater(up);
-      Promise.resolve(up.checkForUpdates())
-        .catch((err) => console.error('[KEYREAPER] auto-update check failed:', err.message));
-    }, 4000);
-  }
+  const contextMenu = Menu.buildFromTemplate([
+    {
+      label: 'Show KeyReaper',
+      click: () => {
+        if (win) {
+          win.show();
+          win.focus();
+        }
+      },
+    },
+    { type: 'separator' },
+    {
+      label: 'Quit',
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    },
+  ]);
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  tray.setToolTip('KeyReaper');
+  tray.setContextMenu(contextMenu);
+
+  tray.on('click', () => {
+    if (win) {
+      if (win.isVisible()) {
+        win.hide();
+      } else {
+        win.show();
+        win.focus();
+      }
+    }
   });
-});
+}
 
-app.on('window-all-closed', () => {
-  stopCracking();
+// ---- Single instance lock ----
+const gotTheLock = app.requestSingleInstanceLock();
+
+if (!gotTheLock) {
   app.quit();
-});
+} else {
+  app.on('second-instance', () => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
+  });
 
-app.on('before-quit', () => {
-  stopCracking();
-});
+  app.whenReady().then(() => {
+    createWindow();
+    createTray();
+    // No await: not urgent and may take time deleting ~100 MB.
+    cleanStaleUpdaterCache();
+
+    // Auto-check on startup, packaged only. Silent (updateManual = false):
+    // the toast only appears if there's actually a new version.
+    if (app.isPackaged) {
+      setTimeout(() => {
+        updateManual = false;
+        const up = getAutoUpdater();
+        if (!up) return;
+        wireAutoUpdater(up);
+        Promise.resolve(up.checkForUpdates())
+          .catch((err) => console.error('[KEYREAPER] auto-update check failed:', err.message));
+      }, 4000);
+    }
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createWindow();
+      } else if (win) {
+        win.show();
+        win.focus();
+      }
+    });
+  });
+
+  app.on('window-all-closed', () => {
+    // Don't quit — keep running in tray
+  });
+
+  app.on('before-quit', () => {
+    stopCracking();
+    isQuitting = true;
+    if (tray) {
+      tray.destroy();
+      tray = null;
+    }
+  });
+}

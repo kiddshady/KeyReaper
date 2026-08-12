@@ -4,7 +4,7 @@
 
 KeyReaper is a desktop app that recovers lost or forgotten passwords from RAR archives using the combined power of GPU (Hashcat) and CPU (UnRAR) engines. Built with a sleek cyberpunk UI on Electron + Python.
 
-![version](https://img.shields.io/badge/version-1.1.0-cyan)
+![version](https://img.shields.io/badge/version-1.2.0-cyan)
 ![platform](https://img.shields.io/badge/platform-Windows%20x64-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
