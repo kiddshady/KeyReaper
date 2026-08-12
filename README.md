@@ -1,4 +1,4 @@
-# 🔑 KeyReaper
+# KeyReaper
 
 **GPU-accelerated RAR password cracker — cyberpunk edition.**
 
@@ -8,7 +8,7 @@ KeyReaper is a desktop app that recovers lost or forgotten passwords from RAR ar
 ![platform](https://img.shields.io/badge/platform-Windows%20x64-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
-## ⚡ Features
+## Features
 
 - **Dual engine** — Hashcat (GPU, blazing fast) and UnRAR (CPU, reliable fallback)
 - **Four attack modes** — Dictionary, Brute-force, Mask, and Word Mutation
@@ -20,7 +20,7 @@ KeyReaper is a desktop app that recovers lost or forgotten passwords from RAR ar
 - **Cyberpunk UI** — Custom titlebar, glassmorphism panels, neon accents, edge fades
 - **Drag & drop** — Drop a `.rar` file right onto the window
 
-## 🧠 Attack Modes
+## Attack Modes
 
 | Mode | Description |
 |------|-------------|
@@ -29,7 +29,7 @@ KeyReaper is a desktop app that recovers lost or forgotten passwords from RAR ar
 | **Mask** | Hashcat-style mask patterns (`?l?l?l?l?d?d`) with live preview |
 | **Mutation** | Take dictionary words and apply transformations: capitalize, leet-speak, year suffixes, number append, symbol suffixes |
 
-## 🔧 Requirements
+## Requirements
 
 - **Windows 10/11 x64**
 - [WinRAR](https://www.win-rar.com/) installed (provides `UnRAR.exe` at `C:\Program Files\WinRAR\`)
@@ -38,7 +38,7 @@ KeyReaper is a desktop app that recovers lost or forgotten passwords from RAR ar
 - Python 3.x on PATH
 - Node.js (to run the Electron shell)
 
-## 🚀 Quick Start
+## Quick Start
 
 ```bash
 git clone https://github.com/kiddshady/keyreaper.git
@@ -47,14 +47,14 @@ npm install
 npm start
 ```
 
-## 🏗️ Tech Stack
+## Tech Stack
 
 - **Frontend** — Vanilla HTML/CSS/JS with custom cyberpunk design system
 - **Backend** — Electron main process (Node.js) orchestrating Python workers
 - **Cracking** — Python worker processes calling Hashcat (GPU) or UnRAR (CPU)
 - **IPC** — Electron `ipcMain`/`ipcRenderer` with context isolation
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 keyreaper/
@@ -71,10 +71,10 @@ keyreaper/
 └── README.md
 ```
 
-## ⚠️ Disclaimer
+## Disclaimer
 
 This tool is intended for **legitimate password recovery** — your own archives you've lost access to. Don't be a dick.
 
-## 📄 License
+## License
 
 MIT © kiddshady
