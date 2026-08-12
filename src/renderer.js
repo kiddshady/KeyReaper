@@ -668,6 +668,9 @@ log('[READY] Awaiting target...', '');
         break;
     }
   });
+
+  // Simulate update check on startup in dev mode (main process fakes the whole flow)
+  keyreaper.checkForUpdates({ manual: false });
 })();
 
 })();
