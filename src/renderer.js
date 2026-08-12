@@ -1074,6 +1074,86 @@ document.addEventListener('keydown', (e) => {
 log('[READY] Awaiting target...', '');
 
 // ===== Auto-update toast =====
+// ===== Guided Attack Wizard =====
+const btnGuidedAttack = $('btn-guided-attack');
+const templateModal = $('template-modal');
+const btnTemplateClose = $('btn-template-close');
+const btnTemplateCancel = $('btn-template-cancel');
+const btnTemplateStart = $('btn-template-start');
+const tplNames = $('tpl-names');
+const tplSurnames = $('tpl-surnames');
+const tplKeywords = $('tpl-keywords');
+const tplYears = $('tpl-years');
+const templateIndicator = $('template-indicator');
+const templatePhaseLabel = $('template-phase-label');
+const templatePhaseName = $('template-phase-name');
+const btnTemplateStop = $('btn-template-stop');
+
+btnGuidedAttack.addEventListener('click', () => {
+  if (state.cracking) {
+    log('[TEMPLATE] Stop current attack first', 'warn');
+    return;
+  }
+  if (!state.rarPath) {
+    log('[TEMPLATE] Select a RAR file first', 'warn');
+    return;
+  }
+  templateModal.classList.add('active');
+});
+
+btnTemplateClose.addEventListener('click', () => templateModal.classList.remove('active'));
+btnTemplateCancel.addEventListener('click', () => templateModal.classList.remove('active'));
+
+btnTemplateStart.addEventListener('click', async () => {
+  const names = tplNames.value.split('\n').map(l => l.trim()).filter(l => l);
+  const surnames = tplSurnames.value.split('\n').map(l => l.trim()).filter(l => l);
+  const keywords = tplKeywords.value.split('\n').map(l => l.trim()).filter(l => l);
+  const years = tplYears.value.split(',').map(l => l.trim()).filter(l => l);
+
+  if (names.length === 0 && surnames.length === 0 && keywords.length === 0) {
+    log('[TEMPLATE] Enter at least one name, surname, or keyword', 'error');
+    return;
+  }
+
+  const result = await keyreaper.runTemplate({
+    rarPath: state.rarPath,
+    names, surnames, keywords, years,
+    numWorkers: parseInt(workersSlider.value),
+  });
+
+  if (result.error) {
+    log(`[TEMPLATE] ${result.error}`, 'error');
+    return;
+  }
+
+  log(`[TEMPLATE] Started: ${result.phases} phases, wordlist: ${result.wordlist.name} (${result.wordlist.lines} lines)`, 'info');
+  templateModal.classList.remove('active');
+  templateIndicator.style.display = 'flex';
+  templatePhaseLabel.textContent = `Phase 1 / ${result.phases}`;
+  templatePhaseName.textContent = 'Dictionary (custom wordlist + mutations)';
+});
+
+btnTemplateStop.addEventListener('click', () => {
+  keyreaper.stopTemplate();
+});
+
+keyreaper.onTemplatePhase((data) => {
+  templatePhaseLabel.textContent = `Phase ${data.phase} / ${data.total}`;
+  templatePhaseName.textContent = data.name;
+  log(`[TEMPLATE] Phase ${data.phase}/${data.total}: ${data.name}`, 'info');
+});
+
+keyreaper.onTemplateDone((data) => {
+  templateIndicator.style.display = 'none';
+  if (data.found) {
+    log(`[TEMPLATE] Password found in phase ${data.phase}: ${data.password}`, 'success');
+  } else if (data.stopped) {
+    log('[TEMPLATE] Attack stopped', 'warn');
+  } else {
+    log('[TEMPLATE] All phases exhausted - password not found', 'warn');
+  }
+});
+
 (function initUpdater() {
   const toast = $('update-toast');
   const toastText = $('update-toast-text');

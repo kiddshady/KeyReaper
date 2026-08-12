@@ -43,6 +43,20 @@ contextBridge.exposeInMainWorld('keyreaper', {
     return () => ipcRenderer.removeListener('wordlist:download-progress', handler);
   },
 
+  // Template
+  runTemplate: (data) => ipcRenderer.invoke('template:run', data),
+  stopTemplate: () => ipcRenderer.send('template:stop'),
+  onTemplatePhase: (cb) => {
+    const handler = (e, data) => cb(data);
+    ipcRenderer.on('template:phase', handler);
+    return () => ipcRenderer.removeListener('template:phase', handler);
+  },
+  onTemplateDone: (cb) => {
+    const handler = (e, data) => cb(data);
+    ipcRenderer.on('template:done', handler);
+    return () => ipcRenderer.removeListener('template:done', handler);
+  },
+
   // Events
   onStarted: (cb) => ipcRenderer.on('crack:started', (e, data) => cb(data)),
   onProgress: (cb) => ipcRenderer.on('crack:progress', (e, data) => cb(data)),

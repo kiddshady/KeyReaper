@@ -1794,3 +1794,118 @@ input[type="number"]{
   box-shadow: 0 0 6px var(--accent-glow);
   transition: width 0.2s ease;
 }
+
+/* ===== Guided Attack ===== */
+.btn-guided {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 12px;
+  margin-top: 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-guided:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+.btn-guided svg { flex-shrink: 0; }
+
+.template-subtitle {
+  color: var(--text-dim);
+  font-size: 12px;
+  margin: 4px 0 16px;
+}
+
+.template-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.template-form .gen-field:nth-child(3),
+.template-form .gen-field:nth-child(4) {
+  grid-column: 1 / -1;
+}
+
+.template-phases-preview {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+}
+
+.template-phase-item {
+  font-size: 11px;
+  color: var(--text-dim);
+  padding: 3px 0;
+}
+.template-phase-item::before {
+  content: '\25B8 ';
+  color: var(--accent);
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.template-indicator {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  width: 320px;
+  background: var(--bg-2);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px 14px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5), 0 0 12px var(--accent-glow);
+  z-index: 500;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.template-indicator-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.template-indicator-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.template-indicator-phase {
+  font-size: 11px;
+  color: var(--text-dim);
+  flex: 1;
+  text-align: center;
+}
+
+.template-indicator-name {
+  font-size: 11px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 11px;
+}

@@ -18,6 +18,7 @@ let workersDone = 0;
 let totalEstimate = 0;
 let pausedConfig = null;
 let pausedCheckpointDir = null;
+let templateState = { active: false, phases: [], currentPhase: 0 };
 let tray = null;
 let isQuitting = false;
 
@@ -439,6 +440,161 @@ ipcMain.handle('wordlist:download', async (e, wlId) => {
   });
 });
 
+// ---- Cracking phase runner (shared by crack:start and template) ----
+function startCrackingPhase(config) {
+  cracking = true;
+  paused = false;
+  totalTried = 0;
+  foundPassword = null;
+  startTime = Date.now();
+  workers = [];
+  workersDone = 0;
+  totalEstimate = 0;
+  pausedConfig = null;
+  pausedCheckpointDir = null;
+
+  const numWorkers = Math.min(config.numWorkers || os.cpus().length, os.cpus().length);
+  const checkpointDir = path.join(os.tmpdir(), `keyreaper-cp-${Date.now()}`);
+  activeConfig = { ...config, checkpointDir };
+  win.webContents.send('crack:started', { numWorkers });
+
+  for (let i = 0; i < numWorkers; i++) {
+    const workerConfig = { ...config, workerId: i, numWorkers, checkpointDir };
+    const proc = spawn(PYTHON, [CRACKER_SCRIPT], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+
+    proc.stdin.write(JSON.stringify(workerConfig) + '\n');
+    proc.stdin.end();
+
+    const workerId = i;
+    let buffer = '';
+
+    proc.stdout.on('data', (data) => {
+      buffer += data.toString();
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const msg = JSON.parse(line);
+          handleWorkerMessage(msg, workerId);
+        } catch (err) {}
+      }
+    });
+
+    let stderrBuf = '';
+    proc.stderr.on('data', (data) => { stderrBuf += data.toString(); });
+
+    proc.on('error', (err) => {
+      if (!cracking) return;
+      cracking = false;
+      workers.forEach(w => { if (w.proc !== proc) killWorkerTree(w.proc); });
+      const detail = stderrBuf.trim() ? `: ${stderrBuf.trim().slice(0, 200)}` : '';
+      win.webContents.send('crack:error', { error: `Failed to start worker process${detail} (${err.message})` });
+    });
+
+    proc.on('close', (code) => {
+      workersDone++;
+      if (code !== 0 && stderrBuf.trim()) {
+        win.webContents.send('crack:worker-log', { workerId, stderr: stderrBuf.trim().slice(-1000) });
+      }
+      win.webContents.send('crack:worker-done', { workerId, code });
+      if (workersDone >= numWorkers && !foundPassword && cracking && !paused) {
+        cracking = false;
+        if (templateState.active && templateState.currentPhase < templateState.phases.length - 1) {
+          templateState.currentPhase++;
+          const next = templateState.phases[templateState.currentPhase];
+          win.webContents.send('template:phase', { phase: templateState.currentPhase + 1, name: next.name, total: templateState.phases.length });
+          setTimeout(() => startCrackingPhase(next.config), 500);
+        } else {
+          if (templateState.active) {
+            templateState.active = false;
+            win.webContents.send('template:done', { found: false, tried: totalTried, elapsed: Math.round((Date.now() - startTime) / 1000) });
+          }
+          win.webContents.send('crack:all-exhausted', {
+            tried: totalTried,
+            elapsed: Math.round((Date.now() - startTime) / 1000),
+          });
+        }
+      }
+    });
+
+    workers.push({ proc, workerId });
+  }
+}
+
+// ---- Template: guided multi-phase attack ----
+ipcMain.handle('template:run', async (e, data) => {
+  if (cracking) return { error: 'Cracking already in progress' };
+
+  const { rarPath, names = [], surnames = [], keywords = [], years = [], numWorkers = 4 } = data;
+
+  if (!rarPath || !fs.existsSync(rarPath)) {
+    return { error: 'RAR file not found' };
+  }
+
+  // Generate custom wordlist from target data
+  const wlResult = generateCustomWordlist({
+    names: names.filter(n => n.trim()),
+    surnames: surnames.filter(s => s.trim()),
+    keywords: keywords.filter(k => k.trim()),
+    years: years.filter(y => y.trim()),
+    mutations: ['capitalize', 'upper', 'years', 'numbers', 'leet', 'symbols'],
+  });
+
+  // Auto-register in wordlist manager
+  const meta = readWordlistMeta();
+  meta.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    path: wlResult.path, name: wlResult.name, size: wlResult.size,
+    lines: wlResult.lines, sizeLabel: wlResult.sizeLabel,
+    category: 'template', addedAt: new Date().toISOString(),
+  });
+  writeWordlistMeta(meta);
+
+  // Build phases
+  const phases = [];
+
+  // Phase 1: Dictionary with custom wordlist + mutations
+  phases.push({
+    name: 'Dictionary (custom wordlist + mutations)',
+    config: { rarPath, mode: 'dictionary', wordlistPath: wlResult.path, mutations: ['capitalize', 'upper', 'years', 'numbers', 'leet', 'symbols'], engine: 'hashcat', numWorkers },
+  });
+
+  // Phase 2: Mask attacks based on name length
+  const firstName = (names[0] || '').trim();
+  const nameLen = firstName.length;
+  if (nameLen > 0 && nameLen <= 8) {
+    const lowerMask = '?l'.repeat(nameLen);
+    const capMask = '?u' + '?l'.repeat(Math.max(0, nameLen - 1));
+    phases.push({ name: `Mask: ${nameLen} chars + 4 digits (lower)`, config: { rarPath, mode: 'mask', mask: lowerMask + '?d?d?d?d', engine: 'hashcat', numWorkers } });
+    phases.push({ name: `Mask: ${nameLen} chars + 4 digits (cap)`, config: { rarPath, mode: 'mask', mask: capMask + '?d?d?d?d', engine: 'hashcat', numWorkers } });
+    phases.push({ name: `Mask: ${nameLen} chars + 2 digits (lower)`, config: { rarPath, mode: 'mask', mask: lowerMask + '?d?d', engine: 'hashcat', numWorkers } });
+    phases.push({ name: `Mask: ${nameLen} chars + 2 digits (cap)`, config: { rarPath, mode: 'mask', mask: capMask + '?d?d', engine: 'hashcat', numWorkers } });
+  }
+
+  // Phase 3: Brute force incremental
+  phases.push({
+    name: 'Brute Force (lower+digits, 1-6)',
+    config: { rarPath, mode: 'bruteforce', charsets: ['lower', 'digits'], minLength: 1, maxLength: 6, engine: 'hashcat', numWorkers },
+  });
+
+  templateState.active = true;
+  templateState.phases = phases;
+  templateState.currentPhase = 0;
+
+  win.webContents.send('template:phase', { phase: 1, name: phases[0].name, total: phases.length });
+  startCrackingPhase(phases[0].config);
+
+  return { ok: true, phases: phases.length, wordlist: { name: wlResult.name, lines: wlResult.lines } };
+});
+
+ipcMain.on('template:stop', () => {
+  stopCracking();
+});
+
 // ---- IPC: benchmark ----
 ipcMain.on('crack:benchmark', (e, rarPath, engine) => {
   if (!rarPath || !fs.existsSync(rarPath)) {
@@ -478,106 +634,27 @@ ipcMain.on('crack:benchmark', (e, rarPath, engine) => {
 // ---- IPC: start cracking ----
 ipcMain.on('crack:start', (e, config) => {
   if (cracking) return;
-  cracking = true;
-  paused = false;
-  totalTried = 0;
-  foundPassword = null;
-  startTime = Date.now();
-  workers = [];
-  workersDone = 0;
-  totalEstimate = 0;
-  pausedConfig = null;
-  pausedCheckpointDir = null;
 
-  // Validate target before spawning workers
   if (!config.rarPath || !fs.existsSync(config.rarPath)) {
-    cracking = false;
     win.webContents.send('crack:error', { error: 'RAR file not found. Select a valid archive first.' });
     return;
   }
   if (!config.rarPath.toLowerCase().endsWith('.rar')) {
-    cracking = false;
     win.webContents.send('crack:error', { error: 'Selected file is not a .rar archive.' });
     return;
   }
 
-  const numWorkers = Math.min(config.numWorkers || os.cpus().length, os.cpus().length);
-  const checkpointDir = path.join(os.tmpdir(), `keyreaper-cp-${Date.now()}`);
-  activeConfig = { ...config, checkpointDir };
-  win.webContents.send('crack:started', { numWorkers });
-
-  for (let i = 0; i < numWorkers; i++) {
-    const workerConfig = { ...config, workerId: i, numWorkers, checkpointDir };
-    const proc = spawn(PYTHON, [CRACKER_SCRIPT], {
-      stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true,
-    });
-
-    proc.stdin.write(JSON.stringify(workerConfig) + '\n');
-    proc.stdin.end();
-
-    const workerId = i;
-    let buffer = '';
-
-    proc.stdout.on('data', (data) => {
-      buffer += data.toString();
-      const lines = buffer.split('\n');
-      buffer = lines.pop();
-
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        try {
-          const msg = JSON.parse(line);
-          handleWorkerMessage(msg, workerId);
-        } catch (err) {
-          // ignore parse errors
-        }
-      }
-    });
-
-    let stderrBuf = '';
-    proc.stderr.on('data', (data) => {
-      stderrBuf += data.toString();
-    });
-
-    proc.on('error', (err) => {
-      if (!cracking) return;
-      cracking = false;
-      // Kill any workers that did manage to start
-      workers.forEach(w => { if (w.proc !== proc) killWorkerTree(w.proc); });
-      const detail = stderrBuf.trim() ? `: ${stderrBuf.trim().slice(0, 200)}` : '';
-      win.webContents.send('crack:error', {
-        error: `Failed to start worker process${detail} (${err.message})`,
-      });
-    });
-
-    proc.on('close', (code) => {
-      workersDone++;
-      // Surface worker stderr when it exits abnormally (debugging aid)
-      if (code !== 0 && stderrBuf.trim()) {
-        win.webContents.send('crack:worker-log', {
-          workerId,
-          stderr: stderrBuf.trim().slice(-1000),
-        });
-      }
-      win.webContents.send('crack:worker-done', { workerId, code });
-      if (workersDone >= numWorkers && !foundPassword && cracking && !paused) {
-        cracking = false;
-        win.webContents.send('crack:all-exhausted', {
-          tried: totalTried,
-          elapsed: Math.round((Date.now() - startTime) / 1000),
-        });
-      }
-    });
-
-    workers.push({ proc, workerId });
-  }
+  startCrackingPhase(config);
 });
 
 function handleWorkerMessage(msg, workerId) {
   if (msg.found) {
     foundPassword = msg.password;
     cracking = false;
+    if (templateState.active) {
+      templateState.active = false;
+      win.webContents.send('template:done', { found: true, password: msg.password, phase: templateState.currentPhase + 1 });
+    }
     // Kill all other workers (whole process tree, so UnRAR children die too)
     workers.forEach(w => {
       if (w.workerId !== workerId) {
@@ -702,10 +779,21 @@ ipcMain.on('crack:resume', () => {
       win.webContents.send('crack:worker-done', { workerId, code });
       if (workersDone >= numWorkers && !foundPassword && cracking && !paused) {
         cracking = false;
-        win.webContents.send('crack:all-exhausted', {
-          tried: totalTried,
-          elapsed: Math.round((Date.now() - startTime) / 1000),
-        });
+        if (templateState.active && templateState.currentPhase < templateState.phases.length - 1) {
+          templateState.currentPhase++;
+          const next = templateState.phases[templateState.currentPhase];
+          win.webContents.send('template:phase', { phase: templateState.currentPhase + 1, name: next.name, total: templateState.phases.length });
+          setTimeout(() => startCrackingPhase(next.config), 500);
+        } else {
+          if (templateState.active) {
+            templateState.active = false;
+            win.webContents.send('template:done', { found: false, tried: totalTried, elapsed: Math.round((Date.now() - startTime) / 1000) });
+          }
+          win.webContents.send('crack:all-exhausted', {
+            tried: totalTried,
+            elapsed: Math.round((Date.now() - startTime) / 1000),
+          });
+        }
       }
     });
 
@@ -731,6 +819,12 @@ function stopCracking() {
   paused = false;
   pausedConfig = null;
   pausedCheckpointDir = null;
+  if (templateState.active) {
+    templateState.active = false;
+    templateState.phases = [];
+    templateState.currentPhase = 0;
+    if (win && !win.isDestroyed()) win.webContents.send('template:done', { found: false, stopped: true });
+  }
   workers.forEach(w => {
     killWorkerTree(w.proc);
   });

@@ -82,6 +82,12 @@
             </button>
           </div>
 
+          <!-- Guided Attack -->
+          <button class="btn-guided" id="btn-guided-attack" data-tooltip="Wizard: auto-build attack from target info">
+            <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span>Guided Attack</span>
+          </button>
+
           <!-- Dictionary mode config -->
           <div class="mode-config active" id="config-dictionary">
             <label class="field-label">Wordlist</label>
@@ -411,6 +417,55 @@
         <div class="update-toast-progress-bar" id="update-toast-progress-bar"></div>
       </div>
     </div>
+  </div>
+
+  <!-- Guided Attack Wizard -->
+  <div class="modal-overlay" id="template-modal">
+    <div class="modal-card">
+      <button class="modal-close" id="btn-template-close" data-tooltip="Close">&times;</button>
+      <h2>Guided Attack Wizard</h2>
+      <p class="template-subtitle">Enter target info to auto-build a multi-phase attack strategy</p>
+      <div class="template-form">
+        <div class="gen-field">
+          <label>First names (one per line)</label>
+          <textarea class="gen-textarea" id="tpl-names" placeholder="john&#10;maria"></textarea>
+        </div>
+        <div class="gen-field">
+          <label>Surnames (one per line)</label>
+          <textarea class="gen-textarea" id="tpl-surnames" placeholder="smith&#10;garcia"></textarea>
+        </div>
+        <div class="gen-field">
+          <label>Keywords (one per line)</label>
+          <textarea class="gen-textarea" id="tpl-keywords" placeholder="company&#10;pet name"></textarea>
+        </div>
+        <div class="gen-field">
+          <label>Years (comma-separated, e.g. 1990, 2000)</label>
+          <input type="text" class="text-input" id="tpl-years" placeholder="1990, 2000, 2020">
+        </div>
+      </div>
+      <div class="template-phases-preview">
+        <div class="template-phase-item">Phase 1: Dictionary (custom wordlist + mutations)</div>
+        <div class="template-phase-item">Phase 2: Mask attacks (name + digits)</div>
+        <div class="template-phase-item">Phase 3: Brute Force (lower+digits, 1-6)</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btn-template-cancel">Cancel</button>
+        <button class="btn-primary" id="btn-template-start">
+          <svg viewBox="0 0 24 24" width="16" height="16"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor"/></svg>
+          <span>Start Guided Attack</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Template phase indicator -->
+  <div class="template-indicator" id="template-indicator" style="display:none;">
+    <div class="template-indicator-header">
+      <span class="template-indicator-title">Guided Attack</span>
+      <span class="template-indicator-phase" id="template-phase-label">Phase 1 / 3</span>
+      <button class="btn-danger btn-sm" id="btn-template-stop">Stop</button>
+    </div>
+    <div class="template-indicator-name" id="template-phase-name">Dictionary (custom wordlist + mutations)</div>
   </div>
 
   <script src="renderer.js"></script>
