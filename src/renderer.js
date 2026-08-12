@@ -543,6 +543,148 @@ btnHistoryClear.addEventListener('click', () => {
   log('[HISTORY] Cleared', 'info');
 });
 
+// ===== Profiles =====
+const profileSelect = $('profile-select');
+const btnProfileSave = $('btn-profile-save');
+const btnProfileDelete = $('btn-profile-delete');
+const profileSaveRow = $('profile-save-row');
+const profileNameInput = $('profile-name-input');
+const btnProfileConfirm = $('btn-profile-confirm');
+const btnProfileCancel = $('btn-profile-cancel');
+
+function getCurrentConfig() {
+  const config = {
+    mode: state.mode,
+    engine: getEngine(),
+    numWorkers: parseInt(workersSlider.value),
+  };
+  if (state.mode === 'dictionary') {
+    config.wordlistPath = wordlistPath.value;
+    config.mutations = Array.from(document.querySelectorAll('.mutation-cb:checked')).map(cb => cb.value);
+  } else if (state.mode === 'bruteforce') {
+    config.charsets = Array.from(document.querySelectorAll('.charset-cb:checked')).map(cb => cb.value);
+    config.customCharset = $('custom-charset').value;
+    config.minLength = parseInt($('min-length').value);
+    config.maxLength = parseInt($('max-length').value);
+  } else if (state.mode === 'mask') {
+    config.mask = maskPattern.value;
+  } else if (state.mode === 'passwordlist') {
+    config.passwords = passwordList.value;
+  }
+  return config;
+}
+
+function applyProfile(config) {
+  // Set engine
+  const engineRadio = document.querySelector(`input[name="engine"][value="${config.engine}"]`);
+  if (engineRadio) engineRadio.checked = true;
+
+  // Set workers
+  workersSlider.value = config.numWorkers || 4;
+  workersValue.textContent = workersSlider.value;
+
+  // Set mode tab
+  const modeTab = document.querySelector(`.mode-tab[data-mode="${config.mode}"]`);
+  if (modeTab) modeTab.click();
+
+  // Set mode-specific config
+  if (config.mode === 'dictionary') {
+    if (config.wordlistPath) wordlistPath.value = config.wordlistPath;
+    document.querySelectorAll('.mutation-cb').forEach(cb => {
+      cb.checked = config.mutations && config.mutations.includes(cb.value);
+    });
+  } else if (config.mode === 'bruteforce') {
+    document.querySelectorAll('.charset-cb').forEach(cb => {
+      cb.checked = config.charsets && config.charsets.includes(cb.value);
+    });
+    $('custom-charset').value = config.customCharset || '';
+    $('min-length').value = config.minLength || 1;
+    $('max-length').value = config.maxLength || 4;
+  } else if (config.mode === 'mask') {
+    maskPattern.value = config.mask || '';
+    updateMaskPreview();
+  } else if (config.mode === 'passwordlist') {
+    passwordList.value = config.passwords || '';
+    passwordList.dispatchEvent(new Event('input'));
+  }
+
+  log(`[PROFILE] Loaded: ${config.name || 'profile'}`, 'info');
+}
+
+async function refreshProfiles() {
+  const profiles = await keyreaper.listProfiles();
+  profileSelect.innerHTML = '<option value="">— Select profile —</option>';
+  profiles.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    const modeLabel = p.mode === 'dictionary' ? 'Dict' : p.mode === 'bruteforce' ? 'Brute' : p.mode === 'mask' ? 'Mask' : 'PW List';
+    opt.textContent = `${p.name} (${modeLabel} · ${p.engine})`;
+    profileSelect.appendChild(opt);
+  });
+}
+
+profileSelect.addEventListener('change', async () => {
+  const id = profileSelect.value;
+  if (!id) return;
+  const config = await keyreaper.loadProfile(id);
+  if (config) {
+    applyProfile(config);
+  } else {
+    log('[PROFILE] Failed to load profile', 'error');
+  }
+});
+
+btnProfileSave.addEventListener('click', () => {
+  profileSaveRow.style.display = 'flex';
+  profileNameInput.value = '';
+  profileNameInput.focus();
+});
+
+btnProfileCancel.addEventListener('click', () => {
+  profileSaveRow.style.display = 'none';
+});
+
+btnProfileConfirm.addEventListener('click', async () => {
+  const name = profileNameInput.value.trim();
+  if (!name) {
+    log('[PROFILE] Name required', 'error');
+    return;
+  }
+  const config = getCurrentConfig();
+  const result = await keyreaper.saveProfile(name, config);
+  if (result) {
+    log(`[PROFILE] Saved: ${name}`, 'success');
+    profileSaveRow.style.display = 'none';
+    await refreshProfiles();
+    profileSelect.value = result.id;
+  } else {
+    log('[PROFILE] Failed to save', 'error');
+  }
+});
+
+profileNameInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') btnProfileConfirm.click();
+  if (e.key === 'Escape') btnProfileCancel.click();
+});
+
+btnProfileDelete.addEventListener('click', async () => {
+  const id = profileSelect.value;
+  if (!id) {
+    log('[PROFILE] No profile selected', 'warn');
+    return;
+  }
+  const ok = await keyreaper.deleteProfile(id);
+  if (ok) {
+    log('[PROFILE] Deleted', 'info');
+    await refreshProfiles();
+  } else {
+    log('[PROFILE] Failed to delete', 'error');
+  }
+});
+
+// Load profiles on startup
+refreshProfiles();
+
 // ===== Modal =====
 btnModalClose.addEventListener('click', () => {
   resultModal.classList.remove('active');

@@ -22,6 +22,12 @@ contextBridge.exposeInMainWorld('keyreaper', {
   getHistory: () => ipcRenderer.invoke('history:get'),
   clearHistory: () => ipcRenderer.send('history:clear'),
 
+  // Profiles
+  listProfiles: () => ipcRenderer.invoke('profile:list'),
+  saveProfile: (name, config) => ipcRenderer.invoke('profile:save', name, config),
+  loadProfile: (id) => ipcRenderer.invoke('profile:load', id),
+  deleteProfile: (id) => ipcRenderer.invoke('profile:delete', id),
+
   // Events
   onStarted: (cb) => ipcRenderer.on('crack:started', (e, data) => cb(data)),
   onProgress: (cb) => ipcRenderer.on('crack:progress', (e, data) => cb(data)),

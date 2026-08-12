@@ -1399,3 +1399,93 @@ input[type="number"]{
   background: rgba(255, 56, 96, 0.18);
 }
 
+/* ===== Profiles ===== */
+.profiles-section{
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.profiles-row{
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.profile-select{
+  flex: 1;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease);
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235a6a7a' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 12px;
+  padding-right: 28px;
+}
+
+.profile-select:hover{
+  border-color: var(--border-hover);
+}
+
+.profile-select:focus-visible{
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.profile-select option{
+  background: var(--bg-2);
+  color: var(--text);
+}
+
+.profile-btn{
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  color: var(--text-dim);
+  cursor: pointer;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all var(--t-fast) var(--ease);
+}
+
+.profile-btn:hover{
+  color: var(--accent);
+  border-color: var(--border-hover);
+  background: rgba(0, 255, 156, 0.06);
+}
+
+.profile-btn-danger:hover{
+  color: var(--accent-danger);
+  border-color: rgba(255, 56, 96, 0.3);
+  background: rgba(255, 56, 96, 0.06);
+}
+
+.profile-btn-confirm:hover{
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.profile-save-row{
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.profile-save-row .text-input{
+  flex: 1;
+  font-size: 11px;
+}
