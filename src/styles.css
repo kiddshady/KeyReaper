@@ -966,7 +966,7 @@ input[type="number"]{
   pointer-events: none;
   transition: opacity var(--t-fast) var(--ease),
               transform var(--t-fast) var(--ease);
-  z-index: 1000;
+  z-index: 99999;
   backdrop-filter: blur(12px);
 }
 
