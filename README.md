@@ -4,7 +4,7 @@
 
 KeyReaper is a desktop app that recovers lost or forgotten passwords from RAR archives using the combined power of GPU (Hashcat) and CPU (UnRAR) engines. Built with a sleek cyberpunk UI on Electron + Python.
 
-![version](https://img.shields.io/badge/version-1.3.0-cyan)
+![version](https://img.shields.io/badge/version-2.0.0-cyan)
 ![platform](https://img.shields.io/badge/platform-Windows%20x64-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -19,6 +19,14 @@ KeyReaper is a desktop app that recovers lost or forgotten passwords from RAR ar
 - **History** — Track past cracks with timestamps, passwords, and stats
 - **Cyberpunk UI** — Custom titlebar, glassmorphism panels, neon accents, edge fades
 - **Drag & drop** — Drop a `.rar` file right onto the window
+- **Tray icon** — Minimize to system tray, single instance lock
+- **Auto-updater** — Check for updates with one click, automatic update checks on launch
+- **Attack profiles** — Save and load reusable attack configurations
+- **Wordlist manager** — Organize, categorize, and scan wordlists with metadata
+- **Custom wordlist generator** — Build wordlists from names, keywords, dates, and mutations
+- **Popular wordlists** — Download SecLists/rockyou directly from the app
+- **Guided attack wizard** — Multi-phase templates that auto-build a strategy from target data
+- **Test suite** — 88 automated tests (Jest + pytest) covering core logic
 
 ## Attack Modes
 
