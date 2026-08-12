@@ -594,4 +594,80 @@ document.addEventListener('keydown', (e) => {
 // ===== Init =====
 log('[READY] Awaiting target...', '');
 
+// ===== Auto-update toast =====
+(function initUpdater() {
+  const toast = $('update-toast');
+  const toastText = $('update-toast-text');
+  const toastIcon = $('update-toast-icon');
+  const toastActions = $('update-toast-actions');
+  let toastTimer = null;
+
+  function showToast(html, actionsHtml, durationMs) {
+    if (toastTimer) clearTimeout(toastTimer);
+    toastText.innerHTML = html;
+    toastActions.innerHTML = actionsHtml || '';
+    toast.classList.add('visible');
+    if (durationMs) {
+      toastTimer = setTimeout(() => toast.classList.remove('visible'), durationMs);
+    }
+  }
+
+  function hideToast() {
+    toast.classList.remove('visible');
+    if (toastTimer) clearTimeout(toastTimer);
+  }
+
+  keyreaper.onUpdateStatus((data) => {
+    const { phase, manual, version, percent, error } = data;
+    switch (phase) {
+      case 'checking':
+        toastIcon.classList.add('spin');
+        if (manual) showToast('Checking for updates...', '', 0);
+        break;
+
+      case 'available':
+        toastIcon.classList.remove('spin');
+        showToast(
+          `Update <b>v${version}</b> available`,
+          `<button class="primary" id="btn-update-download">Download</button><button id="btn-update-dismiss">Dismiss</button>`,
+          0
+        );
+        $('btn-update-download').addEventListener('click', () => {
+          showToast('Downloading update...', '', 0);
+          toastIcon.classList.add('spin');
+          keyreaper.downloadUpdate();
+        });
+        $('btn-update-dismiss').addEventListener('click', hideToast);
+        break;
+
+      case 'downloading':
+        toastIcon.classList.add('spin');
+        showToast(`Downloading update... <b>${percent}%</b>`, '', 0);
+        break;
+
+      case 'downloaded':
+        toastIcon.classList.remove('spin');
+        showToast(
+          `Update <b>v${version}</b> ready`,
+          `<button class="primary" id="btn-update-install">Install & Restart</button><button id="btn-update-later">Later</button>`,
+          0
+        );
+        $('btn-update-install').addEventListener('click', () => keyreaper.installUpdate());
+        $('btn-update-later').addEventListener('click', hideToast);
+        break;
+
+      case 'none':
+        toastIcon.classList.remove('spin');
+        if (manual) showToast('KeyReaper is up to date', '', 3000);
+        else hideToast();
+        break;
+
+      case 'error':
+        toastIcon.classList.remove('spin');
+        showToast(`Update check failed: ${error}`, '', 5000);
+        break;
+    }
+  });
+})();
+
 })();

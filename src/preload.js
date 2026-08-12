@@ -35,4 +35,15 @@ contextBridge.exposeInMainWorld('keyreaper', {
   onWorkerExhausted: (cb) => ipcRenderer.on('crack:worker-exhausted', (e, data) => cb(data)),
   onAllExhausted: (cb) => ipcRenderer.on('crack:all-exhausted', (e, data) => cb(data)),
   onError: (cb) => ipcRenderer.on('crack:error', (e, data) => cb(data)),
+
+  // Auto-update
+  checkForUpdates: (manual) => ipcRenderer.invoke('update:check', { manual }),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  getVersion: () => ipcRenderer.invoke('app:version'),
+  onUpdateStatus: (cb) => {
+    const handler = (e, data) => cb(data);
+    ipcRenderer.on('update:status', handler);
+    return () => ipcRenderer.removeListener('update:status', handler);
+  },
 });
