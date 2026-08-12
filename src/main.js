@@ -261,6 +261,109 @@ ipcMain.handle('wordlist:info', (e, id) => {
   return meta.find(w => w.id === id) || null;
 });
 
+// ---- Custom wordlist generator ----
+const CUSTOM_WL_DIR = () => path.join(app.getPath('userData'), 'wordlists', 'custom');
+
+function ensureCustomDir() {
+  const dir = CUSTOM_WL_DIR();
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+}
+
+function generateCustomWordlist(config) {
+  ensureCustomDir();
+  const { names = [], surnames = [], years = [], keywords = [], mutations = [] } = config;
+
+  const baseWords = new Set();
+  [...names, ...surnames, ...keywords].forEach(w => { if (w && w.trim()) baseWords.add(w.trim()); });
+
+  // Combinations: name+surname, surname+name, name.surname, name_surname
+  for (const n of names) {
+    for (const s of surnames) {
+      if (!n || !s) continue;
+      baseWords.add(n + s);
+      baseWords.add(s + n);
+      baseWords.add(n + '.' + s);
+      baseWords.add(n + '_' + s);
+    }
+  }
+
+  // name + keyword
+  for (const n of names) {
+    for (const k of keywords) {
+      if (!n || !k) continue;
+      baseWords.add(n + k);
+      baseWords.add(k + n);
+    }
+  }
+
+  // Generate variants
+  const results = new Set();
+  const yearList = years.length > 0 ? years : Array.from({ length: 51 }, (_, i) => 1980 + i);
+
+  for (const word of baseWords) {
+    results.add(word);
+
+    if (mutations.includes('capitalize')) {
+      results.add(word.charAt(0).toUpperCase() + word.slice(1));
+    }
+    if (mutations.includes('upper')) {
+      results.add(word.toUpperCase());
+    }
+    if (mutations.includes('leet')) {
+      results.add(word.replace(/a/gi, '@').replace(/e/gi, '3').replace(/i/gi, '1').replace(/o/gi, '0').replace(/s/gi, '$'));
+    }
+    if (mutations.includes('years')) {
+      for (const y of yearList) {
+        results.add(word + y);
+        if (String(y).length === 4) results.add(word + String(y).slice(2));
+      }
+    }
+    if (mutations.includes('numbers')) {
+      for (let n = 0; n <= 999; n++) {
+        results.add(word + n);
+      }
+    }
+    if (mutations.includes('symbols')) {
+      const suffixes = ['!', '@', '#', '$', '%', '*', '123', '1234', '12345', '!@#'];
+      for (const sym of suffixes) {
+        results.add(word + sym);
+      }
+    }
+  }
+
+  const filename = `custom_${Date.now()}.txt`;
+  const filepath = path.join(CUSTOM_WL_DIR(), filename);
+  const lines = Array.from(results).filter(w => w.length > 0);
+  fs.writeFileSync(filepath, lines.join('\n'), 'utf-8');
+
+  return {
+    path: filepath,
+    name: filename,
+    lines: lines.length,
+    size: fs.statSync(filepath).size,
+    sizeLabel: formatSize(fs.statSync(filepath).size),
+  };
+}
+
+ipcMain.handle('wordlist:generate', (e, config) => {
+  const result = generateCustomWordlist(config);
+  // Auto-register in the wordlist manager
+  const meta = readWordlistMeta();
+  const entry = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    path: result.path,
+    name: result.name,
+    size: result.size,
+    lines: result.lines,
+    sizeLabel: result.sizeLabel,
+    category: 'custom',
+    addedAt: new Date().toISOString(),
+  };
+  meta.push(entry);
+  writeWordlistMeta(meta);
+  return { ...result, id: entry.id };
+});
+
 // ---- IPC: benchmark ----
 ipcMain.on('crack:benchmark', (e, rarPath, engine) => {
   if (!rarPath || !fs.existsSync(rarPath)) {

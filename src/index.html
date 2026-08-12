@@ -316,6 +316,10 @@
         <h2>WORDLIST MANAGER</h2>
         <p class="modal-subtitle">Register, organize and select wordlists</p>
         <div class="wordlist-toolbar">
+          <button class="btn-secondary" id="btn-wl-generate">
+            <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>Generate Custom</span>
+          </button>
           <button class="btn-secondary" id="btn-wl-add">
             <svg viewBox="0 0 24 24" width="14" height="14"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             <span>Add Wordlist</span>
@@ -325,6 +329,51 @@
         <div class="wordlist-grid" id="wordlist-grid"></div>
         <div class="wordlist-actions">
           <button class="btn-primary modal-close" id="btn-wl-close">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Generator modal -->
+    <div class="modal-overlay" id="generator-modal">
+      <div class="modal-card generator-card">
+        <div class="modal-icon">
+          <svg viewBox="0 0 24 24" width="48" height="48"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <h2>CUSTOM WORDLIST GENERATOR</h2>
+        <p class="modal-subtitle">Generate a targeted wordlist from personal data</p>
+        <div class="generator-form">
+          <div class="gen-field">
+            <label class="field-label">Names (one per line)</label>
+            <textarea id="gen-names" class="text-input gen-textarea" rows="3" placeholder="john&#10;jane"></textarea>
+          </div>
+          <div class="gen-field">
+            <label class="field-label">Surnames (one per line)</label>
+            <textarea id="gen-surnames" class="text-input gen-textarea" rows="3" placeholder="doe&#10;smith"></textarea>
+          </div>
+          <div class="gen-field">
+            <label class="field-label">Birth years (comma-separated)</label>
+            <input type="text" id="gen-years" class="text-input" placeholder="1990, 1995, 2000">
+          </div>
+          <div class="gen-field">
+            <label class="field-label">Keywords (one per line)</label>
+            <textarea id="gen-keywords" class="text-input gen-textarea" rows="3" placeholder="company&#10;petname"></textarea>
+          </div>
+          <div class="gen-field">
+            <label class="field-label">Mutations</label>
+            <div class="charset-grid">
+              <label class="checkbox-row"><input type="checkbox" class="gen-mutation-cb" value="capitalize" checked><span class="checkbox-custom"></span><span>Capitalize</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="gen-mutation-cb" value="upper"><span class="checkbox-custom"></span><span>UPPER</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="gen-mutation-cb" value="leet"><span class="checkbox-custom"></span><span>Leet</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="gen-mutation-cb" value="years" checked><span class="checkbox-custom"></span><span>+Years</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="gen-mutation-cb" value="numbers"><span class="checkbox-custom"></span><span>+Numbers (0-999)</span></label>
+              <label class="checkbox-row"><input type="checkbox" class="gen-mutation-cb" value="symbols"><span class="checkbox-custom"></span><span>+Symbols</span></label>
+            </div>
+          </div>
+          <div class="gen-preview" id="gen-preview">~0 entries</div>
+        </div>
+        <div class="wordlist-actions">
+          <button class="btn-primary" id="btn-gen-create">Generate &amp; Save</button>
+          <button class="btn-secondary modal-close" id="btn-gen-close">Cancel</button>
         </div>
       </div>
     </div>

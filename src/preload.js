@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('keyreaper', {
   removeWordlist: (id) => ipcRenderer.invoke('wordlist:remove', id),
   scanWordlist: (filePath) => ipcRenderer.invoke('wordlist:scan', filePath),
   getWordlistInfo: (id) => ipcRenderer.invoke('wordlist:info', id),
+  generateWordlist: (config) => ipcRenderer.invoke('wordlist:generate', config),
 
   // Events
   onStarted: (cb) => ipcRenderer.on('crack:started', (e, data) => cb(data)),

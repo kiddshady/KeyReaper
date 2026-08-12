@@ -775,6 +775,107 @@ wlSearch.addEventListener('input', () => {
   renderWordlists(filtered);
 });
 
+// ===== Custom Wordlist Generator =====
+const btnWlGenerate = $('btn-wl-generate');
+const generatorModal = $('generator-modal');
+const btnGenCreate = $('btn-gen-create');
+const btnGenClose = $('btn-gen-close');
+const genNames = $('gen-names');
+const genSurnames = $('gen-surnames');
+const genYears = $('gen-years');
+const genKeywords = $('gen-keywords');
+const genPreview = $('gen-preview');
+
+function parseGenInput(textarea) {
+  return textarea.value.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+}
+
+function estimateGenCount() {
+  const names = parseGenInput(genNames);
+  const surnames = parseGenInput(genSurnames);
+  const keywords = parseGenInput(genKeywords);
+  const years = genYears.value.split(',').map(y => y.trim()).filter(y => y.length > 0).map(Number).filter(y => !isNaN(y));
+  const mutations = Array.from(document.querySelectorAll('.gen-mutation-cb:checked')).map(cb => cb.value);
+
+  let base = names.length + surnames.length + keywords.length;
+  base += names.length * surnames.length * 4;
+  base += names.length * keywords.length * 2;
+
+  let mult = 1;
+  if (mutations.includes('capitalize')) mult += 1;
+  if (mutations.includes('upper')) mult += 1;
+  if (mutations.includes('leet')) mult += 1;
+  if (mutations.includes('years')) {
+    const yrCount = years.length > 0 ? years.length * 2 : 102;
+    mult += yrCount;
+  }
+  if (mutations.includes('numbers')) mult += 1000;
+  if (mutations.includes('symbols')) mult += 10;
+
+  return base * mult;
+}
+
+function updateGenPreview() {
+  const count = estimateGenCount();
+  if (count > 1e6) {
+    genPreview.textContent = `~${(count / 1e6).toFixed(1)}M entries`;
+    genPreview.classList.add('gen-preview-warn');
+  } else if (count > 1e3) {
+    genPreview.textContent = `~${(count / 1e3).toFixed(1)}K entries`;
+    genPreview.classList.remove('gen-preview-warn');
+  } else {
+    genPreview.textContent = `~${count} entries`;
+    genPreview.classList.remove('gen-preview-warn');
+  }
+}
+
+[genNames, genSurnames, genYears, genKeywords].forEach(el => {
+  el.addEventListener('input', updateGenPreview);
+});
+document.querySelectorAll('.gen-mutation-cb').forEach(cb => {
+  cb.addEventListener('change', updateGenPreview);
+});
+
+btnWlGenerate.addEventListener('click', () => {
+  generatorModal.classList.add('active');
+  updateGenPreview();
+});
+
+btnGenClose.addEventListener('click', () => generatorModal.classList.remove('active'));
+generatorModal.addEventListener('click', (e) => {
+  if (e.target === generatorModal) generatorModal.classList.remove('active');
+});
+
+btnGenCreate.addEventListener('click', async () => {
+  const names = parseGenInput(genNames);
+  const surnames = parseGenInput(genSurnames);
+  const keywords = parseGenInput(genKeywords);
+  const years = genYears.value.split(',').map(y => y.trim()).filter(y => y.length > 0).map(Number).filter(y => !isNaN(y));
+  const mutations = Array.from(document.querySelectorAll('.gen-mutation-cb:checked')).map(cb => cb.value);
+
+  if (names.length === 0 && surnames.length === 0 && keywords.length === 0) {
+    log('[GEN] Enter at least one name, surname or keyword', 'error');
+    return;
+  }
+
+  btnGenCreate.disabled = true;
+  btnGenCreate.textContent = 'Generating...';
+
+  const result = await keyreaper.generateWordlist({ names, surnames, years, keywords, mutations });
+
+  btnGenCreate.disabled = false;
+  btnGenCreate.textContent = 'Generate & Save';
+
+  if (result) {
+    log(`[GEN] Generated ${result.lines.toLocaleString()} entries → ${result.name}`, 'success');
+    generatorModal.classList.remove('active');
+    await refreshWordlists();
+    wordlistModal.classList.add('active');
+  } else {
+    log('[GEN] Generation failed', 'error');
+  }
+});
+
 // ===== Modal =====
 btnModalClose.addEventListener('click', () => {
   resultModal.classList.remove('active');
