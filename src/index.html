@@ -180,9 +180,13 @@
           <div class="profiles-section">
             <label class="field-label">Profiles</label>
             <div class="profiles-row">
-              <select id="profile-select" class="profile-select">
-                <option value="">— Select profile —</option>
-              </select>
+              <div class="profile-dropdown" id="profile-dropdown">
+                <button class="profile-dropdown-trigger" id="profile-dropdown-trigger" type="button">
+                  <span class="profile-dropdown-label" id="profile-dropdown-label">— Select profile —</span>
+                  <svg class="profile-dropdown-chevron" viewBox="0 0 24 24" width="12" height="12"><polyline points="6 9 12 15 18 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <div class="profile-dropdown-panel" id="profile-dropdown-panel"></div>
+              </div>
               <button class="profile-btn" id="btn-profile-save" data-tooltip="Save current config as profile">
                 <svg viewBox="0 0 24 24" width="14" height="14"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><polyline points="17 3 17 8 15 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
               </button>

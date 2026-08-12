@@ -544,7 +544,11 @@ btnHistoryClear.addEventListener('click', () => {
 });
 
 // ===== Profiles =====
-const profileSelect = $('profile-select');
+const profileDropdown = $('profile-dropdown');
+const profileTrigger = $('profile-dropdown-trigger');
+const profileLabel = $('profile-dropdown-label');
+const profilePanel = $('profile-dropdown-panel');
+let selectedProfileId = null;
 const btnProfileSave = $('btn-profile-save');
 const btnProfileDelete = $('btn-profile-delete');
 const profileSaveRow = $('profile-save-row');
@@ -613,25 +617,60 @@ function applyProfile(config) {
 
 async function refreshProfiles() {
   const profiles = await keyreaper.listProfiles();
-  profileSelect.innerHTML = '<option value="">— Select profile —</option>';
+  profilePanel.innerHTML = '';
+  selectedProfileId = null;
+  profileLabel.textContent = '— Select profile —';
+
+  if (profiles.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'profile-dropdown-empty';
+    empty.textContent = 'No saved profiles';
+    profilePanel.appendChild(empty);
+    return;
+  }
+
   profiles.forEach(p => {
-    const opt = document.createElement('option');
-    opt.value = p.id;
+    const item = document.createElement('div');
+    item.className = 'profile-dropdown-item';
+    item.dataset.id = p.id;
     const modeLabel = p.mode === 'dictionary' ? 'Dict' : p.mode === 'bruteforce' ? 'Brute' : p.mode === 'mask' ? 'Mask' : 'PW List';
-    opt.textContent = `${p.name} (${modeLabel} · ${p.engine})`;
-    profileSelect.appendChild(opt);
+    item.innerHTML = `<span class="profile-dropdown-item-name">${escapeHtml(p.name)}</span><span class="profile-dropdown-item-meta">${modeLabel} · ${p.engine}</span>`;
+    item.addEventListener('click', async () => {
+      selectedProfileId = p.id;
+      profileLabel.textContent = p.name;
+      profilePanel.querySelectorAll('.profile-dropdown-item').forEach(el => el.classList.remove('selected'));
+      item.classList.add('selected');
+      closeProfileDropdown();
+      const config = await keyreaper.loadProfile(p.id);
+      if (config) {
+        applyProfile(config);
+      } else {
+        log('[PROFILE] Failed to load profile', 'error');
+      }
+    });
+    profilePanel.appendChild(item);
   });
 }
 
-profileSelect.addEventListener('change', async () => {
-  const id = profileSelect.value;
-  if (!id) return;
-  const config = await keyreaper.loadProfile(id);
-  if (config) {
-    applyProfile(config);
-  } else {
-    log('[PROFILE] Failed to load profile', 'error');
-  }
+function openProfileDropdown() {
+  profileDropdown.classList.add('open');
+}
+
+function closeProfileDropdown() {
+  profileDropdown.classList.remove('open');
+}
+
+function toggleProfileDropdown() {
+  profileDropdown.classList.toggle('open');
+}
+
+profileTrigger.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleProfileDropdown();
+});
+
+document.addEventListener('click', (e) => {
+  if (!profileDropdown.contains(e.target)) closeProfileDropdown();
 });
 
 btnProfileSave.addEventListener('click', () => {
@@ -656,7 +695,10 @@ btnProfileConfirm.addEventListener('click', async () => {
     log(`[PROFILE] Saved: ${name}`, 'success');
     profileSaveRow.style.display = 'none';
     await refreshProfiles();
-    profileSelect.value = result.id;
+    selectedProfileId = result.id;
+    profileLabel.textContent = name;
+    const item = profilePanel.querySelector(`[data-id="${result.id}"]`);
+    if (item) item.classList.add('selected');
   } else {
     log('[PROFILE] Failed to save', 'error');
   }
@@ -668,7 +710,7 @@ profileNameInput.addEventListener('keydown', (e) => {
 });
 
 btnProfileDelete.addEventListener('click', async () => {
-  const id = profileSelect.value;
+  const id = selectedProfileId;
   if (!id) {
     log('[PROFILE] No profile selected', 'warn');
     return;
