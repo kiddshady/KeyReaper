@@ -36,6 +36,9 @@
       "output": "dist",
       "buildResources": "build"
     },
+    "asarUnpack": [
+      "src/cracker.py"
+    ],
     "files": [
       "src/**/*",
       "node_modules/**/*",

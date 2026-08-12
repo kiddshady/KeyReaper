@@ -28,6 +28,16 @@ KeyReaper is a desktop app that recovers lost or forgotten passwords from RAR ar
 - **Guided attack wizard** — Multi-phase templates that auto-build a strategy from target data
 - **Test suite** — 88 automated tests (Jest + pytest) covering core logic
 
+## Screenshots
+
+![UI](screenshots/ui.jpeg)
+
+*KeyReaper UI — cyberpunk dashboard with live worker stats*
+
+![Brute-force success](screenshots/exito.jpeg)
+
+*16-worker brute-force attack — password found successfully*
+
 ## Attack Modes
 
 | Mode | Description |

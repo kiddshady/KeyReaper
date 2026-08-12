@@ -85,9 +85,11 @@ def parse_hashcat_speed(text):
 
 def run_hashcat(hash_str, hc_mode, wl_path, outfile, worker_id, send_fn):
     """Run hashcat against a wordlist chunk. Returns (password|None, status)."""
+    session_name = f'kr_worker_{worker_id}_{os.getpid()}'
     cmd = [HASHCAT, '-m', str(hc_mode), '-a', '0', '-d', HASHCAT_DEVICE,
            '--potfile-disable', '--outfile-format=2', '--outfile', outfile,
-           '--status', '--status-timer=2', hash_str, wl_path]
+           '--status', '--status-timer=2', '--session', session_name,
+           hash_str, wl_path]
     hc_dir = os.path.dirname(HASHCAT)
     # Stale outfile from a previous run would be read as a false positive
     try:
@@ -397,7 +399,8 @@ def main():
             for attempt in range(2):
                 try:
                     result = subprocess.run(
-                        [HASHCAT, '-m', str(hc_mode), '-b', '-d', HASHCAT_DEVICE],
+                        [HASHCAT, '-m', str(hc_mode), '-b', '-d', HASHCAT_DEVICE,
+                         '--session', f'kr_bench_{os.getpid()}'],
                         capture_output=True, text=True, timeout=120, cwd=hc_dir
                     )
                 except Exception as e:

@@ -23,7 +23,7 @@ let tray = null;
 let isQuitting = false;
 
 const PYTHON = 'python';
-const CRACKER_SCRIPT = path.join(__dirname, 'cracker.py');
+const CRACKER_SCRIPT = path.join(__dirname, 'cracker.py').replace('app.asar', 'app.asar.unpacked');
 const HISTORY_FILE = () => path.join(app.getPath('userData'), 'keyreaper-history.json');
 const MAX_HISTORY = 50;
 
