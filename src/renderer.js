@@ -17,6 +17,50 @@ let state = {
   startTime: 0,
 };
 
+// ===== Global Tooltip System =====
+// Replaces CSS ::after tooltips — escapes overflow:hidden containers
+const tooltipEl = document.createElement('div');
+tooltipEl.className = 'global-tooltip';
+tooltipEl.style.cssText = 'position:fixed;opacity:0;pointer-events:none;z-index:99999;';
+document.body.appendChild(tooltipEl);
+let tooltipTimeout = null;
+
+function showGlobalTooltip(text, rect) {
+  tooltipEl.textContent = text;
+  tooltipEl.style.opacity = '1';
+  // Measure tooltip
+  const tipRect = tooltipEl.getBoundingClientRect();
+  let left = rect.left + rect.width / 2 - tipRect.width / 2;
+  let top = rect.top - tipRect.height - 6;
+  // Clamp to viewport
+  if (left < 6) left = 6;
+  if (left + tipRect.width > window.innerWidth - 6) left = window.innerWidth - tipRect.width - 6;
+  if (top < 6) top = rect.bottom + 6; // flip below if no room above
+  tooltipEl.style.left = left + 'px';
+  tooltipEl.style.top = top + 'px';
+}
+
+function hideGlobalTooltip() {
+  tooltipEl.style.opacity = '0';
+}
+
+// Delegate mouseenter/mouseleave for any [data-tooltip]
+document.addEventListener('mouseover', (e) => {
+  const el = e.target.closest('[data-tooltip]');
+  if (!el) return;
+  clearTimeout(tooltipTimeout);
+  tooltipTimeout = setTimeout(() => {
+    showGlobalTooltip(el.dataset.tooltip, el.getBoundingClientRect());
+  }, 400);
+});
+
+document.addEventListener('mouseout', (e) => {
+  const el = e.target.closest('[data-tooltip]');
+  if (!el) return;
+  clearTimeout(tooltipTimeout);
+  hideGlobalTooltip();
+});
+
 // ===== DOM refs =====
 const $ = (id) => document.getElementById(id);
 
