@@ -174,6 +174,93 @@ ipcMain.handle('profile:save', (e, name, config) => saveProfile(name, config));
 ipcMain.handle('profile:load', (e, id) => loadProfile(id));
 ipcMain.handle('profile:delete', (e, id) => deleteProfile(id));
 
+// ---- Wordlists ----
+const WORDLISTS_META = () => path.join(app.getPath('userData'), 'wordlists-meta.json');
+
+function readWordlistMeta() {
+  try {
+    const raw = fs.readFileSync(WORDLISTS_META(), 'utf-8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch { return []; }
+}
+
+function writeWordlistMeta(meta) {
+  fs.writeFileSync(WORDLISTS_META(), JSON.stringify(meta, null, 2));
+}
+
+function countLines(filePath) {
+  return new Promise((resolve) => {
+    let count = 0;
+    let lastCharWasNewline = false;
+    const stream = fs.createReadStream(filePath, { encoding: 'utf-8' });
+    stream.on('data', (chunk) => {
+      for (let i = 0; i < chunk.length; i++) {
+        if (chunk[i] === '\n') count++;
+      }
+      lastCharWasNewline = chunk[chunk.length - 1] === '\n';
+    });
+    stream.on('end', () => {
+      if (!lastCharWasNewline && count >= 0) count++;
+      resolve(count);
+    });
+    stream.on('error', () => resolve(0));
+  });
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+}
+
+async function scanWordlistFile(filePath) {
+  try {
+    const stat = fs.statSync(filePath);
+    const lines = await countLines(filePath);
+    return {
+      path: filePath,
+      name: path.basename(filePath),
+      size: stat.size,
+      lines,
+      sizeLabel: formatSize(stat.size),
+    };
+  } catch { return null; }
+}
+
+ipcMain.handle('wordlist:list', () => readWordlistMeta());
+
+ipcMain.handle('wordlist:add', async (e, filePath, category) => {
+  const info = await scanWordlistFile(filePath);
+  if (!info) return null;
+  const meta = readWordlistMeta();
+  const existing = meta.find(w => w.path === filePath);
+  if (existing) return existing;
+  const entry = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    ...info,
+    category: category || 'general',
+    addedAt: new Date().toISOString(),
+  };
+  meta.push(entry);
+  writeWordlistMeta(meta);
+  return entry;
+});
+
+ipcMain.handle('wordlist:remove', (e, id) => {
+  const meta = readWordlistMeta();
+  writeWordlistMeta(meta.filter(w => w.id !== id));
+  return true;
+});
+
+ipcMain.handle('wordlist:scan', async (e, filePath) => scanWordlistFile(filePath));
+
+ipcMain.handle('wordlist:info', (e, id) => {
+  const meta = readWordlistMeta();
+  return meta.find(w => w.id === id) || null;
+});
+
 // ---- IPC: benchmark ----
 ipcMain.on('crack:benchmark', (e, rarPath, engine) => {
   if (!rarPath || !fs.existsSync(rarPath)) {

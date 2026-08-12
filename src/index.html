@@ -90,6 +90,9 @@
               <button class="btn-secondary" id="btn-wordlist" data-tooltip="Browse wordlist">
                 <svg viewBox="0 0 24 24" width="14" height="14"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M13 2v7h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
               </button>
+              <button class="btn-secondary" id="btn-wordlist-manage" data-tooltip="Manage wordlists">
+                <svg viewBox="0 0 24 24" width="14" height="14"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
             </div>
             <label class="field-label">Mutations</label>
             <div class="charset-grid">
@@ -301,6 +304,28 @@
         </div>
         <div class="modal-stats" id="modal-stats"></div>
         <button class="btn-primary modal-close" id="btn-modal-close">Close</button>
+      </div>
+    </div>
+
+    <!-- Wordlist manager modal -->
+    <div class="modal-overlay" id="wordlist-modal">
+      <div class="modal-card wordlist-card">
+        <div class="modal-icon">
+          <svg viewBox="0 0 24 24" width="48" height="48"><path d="M4 19.5A2.5 2.5 0 016.5 17H20" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/></svg>
+        </div>
+        <h2>WORDLIST MANAGER</h2>
+        <p class="modal-subtitle">Register, organize and select wordlists</p>
+        <div class="wordlist-toolbar">
+          <button class="btn-secondary" id="btn-wl-add">
+            <svg viewBox="0 0 24 24" width="14" height="14"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>Add Wordlist</span>
+          </button>
+          <input type="text" id="wl-search" class="text-input wl-search-input" placeholder="Search wordlists...">
+        </div>
+        <div class="wordlist-grid" id="wordlist-grid"></div>
+        <div class="wordlist-actions">
+          <button class="btn-primary modal-close" id="btn-wl-close">Close</button>
+        </div>
       </div>
     </div>
 

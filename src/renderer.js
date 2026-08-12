@@ -685,6 +685,96 @@ btnProfileDelete.addEventListener('click', async () => {
 // Load profiles on startup
 refreshProfiles();
 
+// ===== Wordlist Manager =====
+const btnWordlistManage = $('btn-wordlist-manage');
+const wordlistModal = $('wordlist-modal');
+const wordlistGrid = $('wordlist-grid');
+const btnWlAdd = $('btn-wl-add');
+const btnWlClose = $('btn-wl-close');
+const wlSearch = $('wl-search');
+
+let wordlists = [];
+
+async function refreshWordlists() {
+  wordlists = await keyreaper.listWordlists();
+  renderWordlists(wordlists);
+}
+
+function renderWordlists(list) {
+  wordlistGrid.innerHTML = '';
+  if (!list || list.length === 0) {
+    wordlistGrid.innerHTML = '<div class="wordlist-empty">No wordlists registered. Click "Add Wordlist" to register one.</div>';
+    return;
+  }
+  list.forEach(wl => {
+    const card = document.createElement('div');
+    card.className = 'wordlist-card-item';
+    card.innerHTML = `
+      <div class="wl-card-info">
+        <span class="wl-card-name">${escapeHtml(wl.name)}</span>
+        <span class="wl-card-meta">${wl.lines.toLocaleString()} lines \u00b7 ${wl.sizeLabel}</span>
+        <span class="wl-card-cat">${escapeHtml(wl.category || 'general')}</span>
+      </div>
+      <div class="wl-card-actions">
+        <button class="wl-btn-use" data-path="${escapeHtml(wl.path)}" data-tooltip="Use this wordlist">Use</button>
+        <button class="wl-btn-remove" data-id="${wl.id}" data-tooltip="Remove from registry">
+          <svg viewBox="0 0 24 24" width="12" height="12"><line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    `;
+    wordlistGrid.appendChild(card);
+  });
+
+  wordlistGrid.querySelectorAll('.wl-btn-use').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const filePath = btn.dataset.path;
+      wordlistPath.value = filePath;
+      log(`[WORDLIST] Selected: ${filePath.split('\\').pop()}`, 'info');
+      wordlistModal.classList.remove('active');
+    });
+  });
+
+  wordlistGrid.querySelectorAll('.wl-btn-remove').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      await keyreaper.removeWordlist(id);
+      log('[WORDLIST] Removed from registry', 'info');
+      await refreshWordlists();
+    });
+  });
+}
+
+btnWordlistManage.addEventListener('click', async () => {
+  await refreshWordlists();
+  wordlistModal.classList.add('active');
+});
+
+btnWlAdd.addEventListener('click', async () => {
+  const file = await keyreaper.openFile([
+    { name: 'Text files', extensions: ['txt', 'lst', 'dict'] },
+    { name: 'All files', extensions: ['*'] }
+  ]);
+  if (!file) return;
+  const result = await keyreaper.addWordlist(file);
+  if (result) {
+    log(`[WORDLIST] Registered: ${result.name} (${result.lines.toLocaleString()} lines)`, 'success');
+    await refreshWordlists();
+  } else {
+    log('[WORDLIST] Failed to register wordlist', 'error');
+  }
+});
+
+btnWlClose.addEventListener('click', () => wordlistModal.classList.remove('active'));
+wordlistModal.addEventListener('click', (e) => {
+  if (e.target === wordlistModal) wordlistModal.classList.remove('active');
+});
+
+wlSearch.addEventListener('input', () => {
+  const q = wlSearch.value.toLowerCase();
+  const filtered = wordlists.filter(w => w.name.toLowerCase().includes(q) || (w.category || '').toLowerCase().includes(q));
+  renderWordlists(filtered);
+});
+
 // ===== Modal =====
 btnModalClose.addEventListener('click', () => {
   resultModal.classList.remove('active');

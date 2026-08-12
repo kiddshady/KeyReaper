@@ -28,6 +28,13 @@ contextBridge.exposeInMainWorld('keyreaper', {
   loadProfile: (id) => ipcRenderer.invoke('profile:load', id),
   deleteProfile: (id) => ipcRenderer.invoke('profile:delete', id),
 
+  // Wordlists
+  listWordlists: () => ipcRenderer.invoke('wordlist:list'),
+  addWordlist: (filePath, category) => ipcRenderer.invoke('wordlist:add', filePath, category),
+  removeWordlist: (id) => ipcRenderer.invoke('wordlist:remove', id),
+  scanWordlist: (filePath) => ipcRenderer.invoke('wordlist:scan', filePath),
+  getWordlistInfo: (id) => ipcRenderer.invoke('wordlist:info', id),
+
   // Events
   onStarted: (cb) => ipcRenderer.on('crack:started', (e, data) => cb(data)),
   onProgress: (cb) => ipcRenderer.on('crack:progress', (e, data) => cb(data)),
