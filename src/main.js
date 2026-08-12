@@ -364,6 +364,81 @@ ipcMain.handle('wordlist:generate', (e, config) => {
   return { ...result, id: entry.id };
 });
 
+// ---- Popular wordlists ----
+const POPULAR_WORDLISTS = [
+  { id: 'rockyou', name: 'rockyou.txt', desc: '14.4M leaked passwords (2009)', url: 'https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Leaked-Databases/rockyou-75.txt', size: '~3 MB', category: 'leaked' },
+  { id: 'top10k', name: '10k-most-common.txt', desc: 'Top 10,000 most common passwords', url: 'https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/10k-most-common.txt', size: '~75 KB', category: 'common' },
+  { id: 'top100k', name: '100k-most-used.txt', desc: 'Top 100,000 most used passwords', url: 'https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/10-million-password-list-top-100000.txt', size: '~750 KB', category: 'common' },
+  { id: 'top1m', name: '1m-most-used.txt', desc: 'Top 1,000,000 most used passwords', url: 'https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/10-million-password-list-top-1000000.txt', size: '~7 MB', category: 'common' },
+  { id: 'xato', name: 'xato-net-10m.txt', desc: '10M passwords from xato.net leaks', url: 'https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/xato-net-10-million-passwords.txt', size: '~80 MB', category: 'leaked' },
+  { id: 'common-names', name: 'common-names.txt', desc: 'Common first names (US census)', url: 'https://raw.githubusercontent.com/danielmiessler/SecLists/master/Names/Names/familynames-usa-top1000.txt', size: '~20 KB', category: 'names' },
+  { id: 'us-states', name: 'us-states.txt', desc: 'US state names', url: 'https://raw.githubusercontent.com/danielmiessler/SecLists/master/Miscellaneous/us-states.txt', size: '~1 KB', category: 'misc' },
+];
+
+ipcMain.handle('wordlist:popular-list', () => POPULAR_WORDLISTS);
+
+ipcMain.handle('wordlist:download', async (e, wlId) => {
+  const wl = POPULAR_WORDLISTS.find(w => w.id === wlId);
+  if (!wl) return { error: 'Unknown wordlist' };
+
+  const https = require('https');
+  const DOWNLOADS_DIR = path.join(app.getPath('userData'), 'wordlists');
+  if (!fs.existsSync(DOWNLOADS_DIR)) fs.mkdirSync(DOWNLOADS_DIR, { recursive: true });
+
+  const filepath = path.join(DOWNLOADS_DIR, wl.name);
+  return new Promise((resolve) => {
+    const file = fs.createWriteStream(filepath);
+    let downloaded = 0;
+    let total = 0;
+    let lastPct = -1;
+
+    https.get(wl.url, (response) => {
+      if (response.statusCode !== 200) {
+        file.close();
+        fs.unlinkSync(filepath);
+        resolve({ error: `HTTP ${response.statusCode}` });
+        return;
+      }
+      total = parseInt(response.headers['content-length'] || '0', 10);
+      response.on('data', (chunk) => {
+        downloaded += chunk.length;
+        if (total > 0) {
+          const pct = Math.floor((downloaded / total) * 100);
+          if (pct !== lastPct) {
+            lastPct = pct;
+            if (win) win.webContents.send('wordlist:download-progress', { id: wl.id, pct, downloaded, total });
+          }
+        }
+      });
+      response.pipe(file);
+      file.on('finish', () => {
+        file.close();
+        const stat = fs.statSync(filepath);
+        const lines = countLines(filepath);
+        const meta = readWordlistMeta();
+        const entry = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          path: filepath,
+          name: wl.name,
+          size: stat.size,
+          lines,
+          sizeLabel: formatSize(stat.size),
+          category: wl.category,
+          addedAt: new Date().toISOString(),
+        };
+        meta.push(entry);
+        writeWordlistMeta(meta);
+        if (win) win.webContents.send('wordlist:download-progress', { id: wl.id, pct: 100, done: true });
+        resolve({ ...entry, url: wl.url });
+      });
+    }).on('error', (err) => {
+      file.close();
+      try { fs.unlinkSync(filepath); } catch (e) {}
+      resolve({ error: err.message });
+    });
+  });
+});
+
 // ---- IPC: benchmark ----
 ipcMain.on('crack:benchmark', (e, rarPath, engine) => {
   if (!rarPath || !fs.existsSync(rarPath)) {

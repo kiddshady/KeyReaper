@@ -328,6 +328,10 @@
             <svg viewBox="0 0 24 24" width="14" height="14"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             <span>Add Wordlist</span>
           </button>
+          <button class="btn-secondary" id="btn-wl-download">
+            <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Download Popular</span>
+          </button>
           <input type="text" id="wl-search" class="text-input wl-search-input" placeholder="Search wordlists...">
         </div>
         <div class="wordlist-grid" id="wordlist-grid"></div>
@@ -378,6 +382,18 @@
         <div class="wordlist-actions">
           <button class="btn-primary" id="btn-gen-create">Generate &amp; Save</button>
           <button class="btn-secondary modal-close" id="btn-gen-close">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Download Popular Wordlists Modal -->
+    <div class="modal-overlay" id="download-modal">
+      <div class="modal-card">
+        <h2>DOWNLOAD WORDLISTS</h2>
+        <p class="modal-subtitle">Popular wordlists from SecLists & public sources</p>
+        <div class="download-list" id="download-list"></div>
+        <div class="wordlist-actions">
+          <button class="btn-primary modal-close" id="btn-dl-close">Close</button>
         </div>
       </div>
     </div>

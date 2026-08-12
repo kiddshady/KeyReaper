@@ -1726,3 +1726,71 @@ input[type="number"]{
   background: rgba(255, 176, 32, 0.05);
   border-color: rgba(255, 176, 32, 0.15);
 }
+
+/* ===== Download Popular Wordlists ===== */
+.download-list{
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.download-card{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: border-color var(--t-fast) var(--ease);
+  position: relative;
+}
+
+.download-card:hover{
+  border-color: var(--border-hover);
+}
+
+.dl-card-info{
+  flex: 1;
+  min-width: 0;
+}
+
+.dl-card-name{
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.dl-card-desc{
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.dl-btn-download{
+  flex-shrink: 0;
+  padding: 6px 14px;
+  font-size: 12px;
+}
+
+.dl-progress{
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--bg-1);
+  border-radius: 0 0 8px 8px;
+  overflow: hidden;
+}
+
+.dl-progress-bar{
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent-glow);
+  transition: width 0.2s ease;
+}

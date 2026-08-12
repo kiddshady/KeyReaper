@@ -861,6 +861,64 @@ wlSearch.addEventListener('input', () => {
   renderWordlists(filtered);
 });
 
+// ===== Download Popular Wordlists =====
+const btnWlDownload = $('btn-wl-download');
+const downloadModal = $('download-modal');
+const downloadList = $('download-list');
+const btnDlClose = $('btn-dl-close');
+
+btnWlDownload.addEventListener('click', async () => {
+  const popular = await keyreaper.getPopularWordlists();
+  downloadList.innerHTML = '';
+  popular.forEach(wl => {
+    const card = document.createElement('div');
+    card.className = 'download-card';
+    card.id = `dl-card-${wl.id}`;
+    card.innerHTML = `
+      <div class="dl-card-info">
+        <div class="dl-card-name">${escapeHtml(wl.name)}</div>
+        <div class="dl-card-desc">${escapeHtml(wl.desc)} · ${escapeHtml(wl.size)}</div>
+      </div>
+      <button class="btn-primary dl-btn-download" data-id="${wl.id}" data-tooltip="Download ${escapeHtml(wl.name)}">Download</button>
+    `;
+    downloadList.appendChild(card);
+  });
+  downloadModal.classList.add('active');
+});
+
+btnDlClose.addEventListener('click', () => downloadModal.classList.remove('active'));
+downloadModal.addEventListener('click', (e) => {
+  if (e.target === downloadModal) downloadModal.classList.remove('active');
+});
+
+downloadList.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.dl-btn-download');
+  if (!btn) return;
+  const wlId = btn.dataset.id;
+  const card = $(`dl-card-${wlId}`);
+  btn.disabled = true;
+  btn.textContent = 'Downloading...';
+  card.insertAdjacentHTML('beforeend', '<div class="dl-progress" id="dl-progress-' + wlId + '"><div class="dl-progress-bar"></div></div>');
+  const result = await keyreaper.downloadWordlist(wlId);
+  if (result.error) {
+    btn.textContent = 'Failed';
+    btn.style.opacity = '0.5';
+    log(`[DOWNLOAD] Failed: ${result.error}`, 'error');
+  } else {
+    btn.textContent = 'Done';
+    btn.style.opacity = '0.5';
+    log(`[DOWNLOAD] ${result.name} (${result.lines.toLocaleString()} lines) downloaded and registered`, 'success');
+  }
+  const prog = $(`dl-progress-${wlId}`);
+  if (prog) prog.remove();
+});
+
+keyreaper.onDownloadProgress((data) => {
+  if (data.done) return;
+  const bar = document.querySelector(`#dl-progress-${data.id} .dl-progress-bar`);
+  if (bar) bar.style.width = `${data.pct}%`;
+});
+
 // ===== Custom Wordlist Generator =====
 const btnWlGenerate = $('btn-wl-generate');
 const generatorModal = $('generator-modal');

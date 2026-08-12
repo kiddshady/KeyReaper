@@ -35,6 +35,13 @@ contextBridge.exposeInMainWorld('keyreaper', {
   scanWordlist: (filePath) => ipcRenderer.invoke('wordlist:scan', filePath),
   getWordlistInfo: (id) => ipcRenderer.invoke('wordlist:info', id),
   generateWordlist: (config) => ipcRenderer.invoke('wordlist:generate', config),
+  getPopularWordlists: () => ipcRenderer.invoke('wordlist:popular-list'),
+  downloadWordlist: (id) => ipcRenderer.invoke('wordlist:download', id),
+  onDownloadProgress: (cb) => {
+    const handler = (e, data) => cb(data);
+    ipcRenderer.on('wordlist:download-progress', handler);
+    return () => ipcRenderer.removeListener('wordlist:download-progress', handler);
+  },
 
   // Events
   onStarted: (cb) => ipcRenderer.on('crack:started', (e, data) => cb(data)),
