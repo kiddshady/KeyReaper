@@ -28,6 +28,7 @@ const btnPause = $('btn-pause');
 const btnMinimize = $('btn-minimize');
 const btnMaximize = $('btn-maximize');
 const btnClose = $('btn-close');
+const btnCheckUpdates = $('btn-check-updates');
 const btnWordlist = $('btn-wordlist');
 const wordlistPath = $('wordlist-path');
 const workersSlider = $('workers-slider');
@@ -59,6 +60,7 @@ const btnHistoryClear = $('btn-history-clear');
 const btnHistoryClose = $('btn-history-close');
 
 // ===== Window controls =====
+btnCheckUpdates.addEventListener('click', () => keyreaper.checkForUpdates({ manual: true }));
 btnMinimize.addEventListener('click', () => keyreaper.minimize());
 btnMaximize.addEventListener('click', () => keyreaper.maximize());
 btnClose.addEventListener('click', () => keyreaper.close());

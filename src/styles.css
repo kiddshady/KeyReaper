@@ -138,6 +138,24 @@ button, .no-select{
   display: flex;
   gap: 4px;
   -webkit-app-region: no-drag;
+  align-items: center;
+}
+
+.titlebar-sep{
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  margin: 0 4px;
+}
+
+.update-btn{
+  color: var(--text-dim);
+  transition: color .2s ease, background .2s ease;
+}
+
+.update-btn:hover{
+  color: var(--accent);
+  background: rgba(0, 255, 156, 0.08);
 }
 
 .win-btn{
