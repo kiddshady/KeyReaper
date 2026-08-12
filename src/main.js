@@ -28,8 +28,8 @@ const HISTORY_FILE = () => path.join(app.getPath('userData'), 'keyreaper-history
 const MAX_HISTORY = 50;
 
 function createWindow() {
-  const WIN_W = 1100;
-  const WIN_H = 720;
+  const WIN_W = 1200;
+  const WIN_H = 800;
 
   const { x: waX, y: waY, width: waW, height: waH } = screen.getPrimaryDisplay().workArea;
   const winX = Math.round(waX + (waW - WIN_W) / 2);
