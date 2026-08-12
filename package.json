@@ -6,11 +6,21 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win",
-    "postinstall": "electron-builder install-app-deps"
+    "postinstall": "electron-builder install-app-deps",
+    "test": "jest && pytest tests/",
+    "test:js": "jest",
+    "test:py": "pytest tests/"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "<rootDir>/tests/**/*.test.js"
+    ]
   },
   "devDependencies": {
     "electron": "^40.10.2",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "jest": "^29.7.0"
   },
   "build": {
     "appId": "com.umbra.keyreaper",
